@@ -1,0 +1,15 @@
+{
+  "appId": "com.khorsamar.firerescue.v5",
+  "appName": "Fire Rescue V5",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#07101d",
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}

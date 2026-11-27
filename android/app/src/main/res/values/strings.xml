@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fire Rescue V5</string>
+    <string name="title_activity_main">Fire Rescue V5</string>
+    <string name="package_name">com.khorsamar.firerescue.v5</string>
+    <string name="custom_url_scheme">com.khorsamar.firerescue.v5</string>
+</resources>
