@@ -383,8 +383,9 @@
       }
     ];
 
-    const outSigImg = (sigObj && sigObj.outSig) || makeAutoSignatureDataUrl(roster.commander, sh, SHIFT_COLORS[sh] || '#ea580c');
-    const inSigImg = (sigObj && sigObj.inSig) || makeAutoSignatureDataUrl(nextRoster.commander, info.nextShift, SHIFT_COLORS[info.nextShift] || '#3898ec');
+    const safeSig = (u) => (A.safePhotoDataUrl ? A.safePhotoDataUrl(u) : (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(String(u || '')) ? u : ''));
+    const outSigImg = safeSig(sigObj && sigObj.outSig) || makeAutoSignatureDataUrl(roster.commander, sh, SHIFT_COLORS[sh] || '#ea580c');
+    const inSigImg = safeSig(sigObj && sigObj.inSig) || makeAutoSignatureDataUrl(nextRoster.commander, info.nextShift, SHIFT_COLORS[info.nextShift] || '#3898ec');
 
     const title = '[' + sh + ' SHIFT] ' + info.opDateStr + ' · ' + (info.period === 'MORNING' ? '06:00–18:00 Morning' : '18:00–06:00 Night') + ' — Official 12h Registered Dossier';
     const html = '<!doctype html><html dir="' + (isAr ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
@@ -621,7 +622,7 @@
             const col = SHIFT_COLORS[sh];
             const r = rosters[sh] || DEFAULT_SHIFT_ROSTERS[sh];
             return '<div style="background:var(--navy);padding:10px 12px;border-radius:10px;border:' + (isAct ? '2px solid ' + col : '1px solid var(--line)') + '">' +
-              '<div class="row between"><b style="color:' + col + '">🛡️ ' + sh + ' SHIFT</b>' +
+              '<div class="row between wrap"><b style="color:' + col + '">🛡️ ' + sh + ' SHIFT</b>' +
                 '<span class="bd ' + (isAct ? 'bd-ok' : st.state === 'OFF' ? 'bd-mute' : 'bd-info') + '">' + esc(isAct ? 'ON DUTY NOW' : st.state + ' (' + st.dayNum + '/' + st.span + ')') + '</span>' +
               '</div>' +
               '<div style="font-size:12px;margin-top:4px"><b>👑 ' + esc(r.commander) + '</b></div>' +
@@ -661,11 +662,11 @@
           '</div>' +
           '<div class="sh-sig-grid" style="margin-top:8px">' +
             '<div style="background:var(--navy);padding:8px 10px;border-radius:9px;border:1px solid ' + activeCol + '">' +
-              '<div class="row between"><small style="color:' + activeCol + ';font-weight:700">' + esc(t('sh_sig_out_lbl')) + ' (' + info.activeShift + ')</small><button type="button" class="btn sm" data-clearsig="shSigOutCanvas" style="min-height:22px;padding:1px 6px;font-size:10.5px">' + esc(t('sh_sig_clear')) + '</button></div>' +
+              '<div class="row between wrap"><small style="color:' + activeCol + ';font-weight:700">' + esc(t('sh_sig_out_lbl')) + ' (' + info.activeShift + ')</small><button type="button" class="btn sm" data-clearsig="shSigOutCanvas" style="min-height:22px;padding:1px 6px;font-size:10.5px">' + esc(t('sh_sig_clear')) + '</button></div>' +
               '<canvas id="shSigOutCanvas" width="320" height="84" style="width:100%;height:74px;background:#07111f;border-radius:6px;margin-top:4px;cursor:crosshair;touch-action:none"></canvas>' +
             '</div>' +
             '<div style="background:var(--navy);padding:8px 10px;border-radius:9px;border:1px solid ' + nextCol + '">' +
-              '<div class="row between"><small style="color:' + nextCol + ';font-weight:700">' + esc(t('sh_sig_in_lbl')) + ' (' + info.nextShift + ')</small><button type="button" class="btn sm" data-clearsig="shSigInCanvas" style="min-height:22px;padding:1px 6px;font-size:10.5px">' + esc(t('sh_sig_clear')) + '</button></div>' +
+              '<div class="row between wrap"><small style="color:' + nextCol + ';font-weight:700">' + esc(t('sh_sig_in_lbl')) + ' (' + info.nextShift + ')</small><button type="button" class="btn sm" data-clearsig="shSigInCanvas" style="min-height:22px;padding:1px 6px;font-size:10.5px">' + esc(t('sh_sig_clear')) + '</button></div>' +
               '<canvas id="shSigInCanvas" width="320" height="84" style="width:100%;height:74px;background:#07111f;border-radius:6px;margin-top:4px;cursor:crosshair;touch-action:none"></canvas>' +
             '</div>' +
           '</div>' +
@@ -883,28 +884,44 @@
     /* NFPA 25 Impairment Register bindings */
     const addImpBtn = $('#shAddImpBtn');
     if (addImpBtn) {
-      addImpBtn.onclick = async () => {
-        const asset = prompt('Impaired Firewater Asset / Hydrant / Road (e.g., FH-24 Hydrant or Road Ave-30):', 'FH-24 · Ring-Main Hydrant (Train 3)');
-        if (!asset) return;
-        const reason = prompt('Reason for Isolation / Impairment:', 'Main isolation valve packing replacement') || 'Scheduled NFPA 25 maintenance';
-        const comp = prompt('Mandatory Compensatory Measure Staged:', 'Adjacent hydrant FH-23 pre-rigged with twin 65mm hose lines') || 'Standby hose relay staged';
-        const list = getImpairmentList();
-        const tagId = 'IMP-2026-0' + (list.length + 1);
-        list.unshift({
-          id: tagId,
-          asset: asset.trim(),
-          type: 'NFPA 25 Impairment',
-          grid: 'E4',
-          shiftName: info.activeShift,
-          reason: reason.trim(),
-          compensatory: comp.trim(),
-          status: 'active',
-          issuedAt: A.nowLocal().replace('T', ' ')
-        });
-        saveImpairmentList();
-        await window.DB.log('nfpa25-impairment', tagId + ' issued for ' + asset, info.activeShift + ' SHIFT');
-        toast(t('sh_imp_added_toast', { a: asset, s: info.activeShift }), 'warn');
-        A.render();
+      addImpBtn.onclick = () => {
+        const m = A.modal(
+          '<h3>🔥 ' + esc(t('sh_imp_add_btn')) + '</h3>' +
+          '<form id="shImpForm"><div class="fgrid">' +
+            '<div class="fl wide"><label>Impaired Firewater Asset / Hydrant / Road</label><input id="shImpAsset" value="FH-24 · Ring-Main Hydrant (Train 3)" required maxlength="200"></div>' +
+            '<div class="fl"><label>Map Grid</label><input id="shImpGrid" value="E4" maxlength="24"></div>' +
+            '<div class="fl wide"><label>Reason for Isolation / Impairment</label><input id="shImpReason" value="Main isolation valve packing replacement" required maxlength="250"></div>' +
+            '<div class="fl wide"><label>Mandatory Compensatory Measure Staged</label><input id="shImpComp" value="Adjacent hydrant FH-23 pre-rigged with twin 65mm hose lines" required maxlength="250"></div>' +
+          '</div><div class="mact"><button type="button" class="btn" data-x="c">' + esc(t('cancel')) + '</button><button type="submit" class="btn pri">' + esc(t('save')) + '</button></div></form>'
+        );
+        m.onclick = (ev) => { if (ev.target.closest('[data-x=c]')) A.closeModal(); };
+        const form = document.getElementById('shImpForm');
+        if (form) form.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const asset = (document.getElementById('shImpAsset').value || '').trim();
+          if (!asset) return;
+          const grid = (document.getElementById('shImpGrid').value || 'E4').trim();
+          const reason = (document.getElementById('shImpReason').value || 'Scheduled NFPA 25 maintenance').trim();
+          const comp = (document.getElementById('shImpComp').value || 'Standby hose relay staged').trim();
+          const list = getImpairmentList();
+          const tagId = 'IMP-2026-0' + (list.length + 1);
+          list.unshift({
+            id: tagId,
+            asset,
+            type: 'NFPA 25 Impairment',
+            grid,
+            shiftName: info.activeShift,
+            reason,
+            compensatory: comp,
+            status: 'active',
+            issuedAt: A.nowLocal().replace('T', ' ')
+          });
+          saveImpairmentList();
+          A.closeModal();
+          await window.DB.log('nfpa25-impairment', tagId + ' issued for ' + asset, info.activeShift + ' SHIFT');
+          toast(t('sh_imp_added_toast', { a: asset, s: info.activeShift }), 'warn');
+          A.render();
+        };
       };
     }
     host.querySelectorAll('[data-imprestore]').forEach((b) => {

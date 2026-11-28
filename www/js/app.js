@@ -17,7 +17,7 @@
   const today = () => nowLocal().slice(0, 10);
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
-  Object.assign(A, { $, $$, esc, pad, nowLocal, today, lsGet, lsSet });
+  Object.assign(A, { $, $$, esc, safePhotoDataUrl, pad, nowLocal, today, lsGet, lsSet });
 
   /* ================= i18n ================= */
   function t(k, vars) {
@@ -180,13 +180,34 @@
     });
   }
   A.confirm = confirmBox;
+  function promptBox(msg, opts) {
+    opts = opts || {};
+    const type = opts.type || 'text';
+    const defVal = opts.defaultValue != null ? String(opts.defaultValue) : '';
+    const ph = opts.placeholder || '';
+    return new Promise((res) => {
+      const m = modal(
+        '<form id="prmf"><p style="margin-top:0;font-weight:600">' + esc(msg) + '</p>' +
+        '<div class="fl"><input id="prmi" type="' + esc(type) + '" value="' + esc(defVal) + '" placeholder="' + esc(ph) + '" autocomplete="off"></div>' +
+        '<div class="mact"><button type="button" class="btn" data-x="0">' + esc(t('cancel')) + '</button><button type="submit" class="btn pri" data-x="1">' + esc(t('ok')) + '</button></div></form>',
+        'sm'
+      );
+      const inp = $('#prmi', m);
+      if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 30);
+      m.onclick = (e) => {
+        if (e.target.closest('[data-x="0"]')) { closeModal(); res(null); }
+      };
+      const f = $('#prmf', m);
+      if (f) f.onsubmit = (e) => { e.preventDefault(); const v = inp ? inp.value : ''; closeModal(); res(v); };
+    });
+  }
+  A.prompt = promptBox;
 
   /* ================= data helpers ================= */
   async function load() {
     const names = ['incidents', 'equipment', 'inspections', 'actions', 'training', 'drills', 'aar', 'waste', 'hazmat', 'ba', 'annotations', 'logs'];
     const arr = await Promise.all(names.map((n) => DB.all(n)));
     names.forEach((n, i) => { A.cache[n] = arr[i]; });
-    A.cache.syncq = await DB.count('syncq');
     A.cache.syncq = await DB.count('syncq');
     A.cache.conflicts = await DB.all('conflicts');
     try {
@@ -476,7 +497,7 @@
     if (f.type === 'multiref') return '<fieldset class="fl wide"><legend>' + esc(t('f_' + f.k)) + '</legend><div class="chk">' + ((A.cache[f.ref] || []).map((o) => '<label><input type="checkbox" name="' + f.k + '" value="' + esc(o.id) + '"' + ((v || []).includes(o.id) ? ' checked' : '') + '> ' + esc(o.name || o.title) + '</label>').join('') || '<small>' + esc(t('no_options')) + '</small>') + '</div></fieldset>';
     if (f.type === 'linkref') {
       const kind = (r && r.linkKind) || 'none';
-      return '<div class="fl">' + lbl + '<select id="' + id + '" name="linkId"><option value=""></option>' + (A.cache.incidents || []).map((o) => '<option value="' + o.id + '"' + (v === o.id ? ' selected' : '') + '>' + esc(t('m_incidents') + ': ' + o.no) + '</option>').join('') + (A.cache.training || []).map((o) => '<option value="' + o.id + '"' + (v === o.id ? ' selected' : '') + '>' + esc(t('m_training') + ': ' + o.title) + '</option>').join('') + '</select></div>';
+      return '<div class="fl">' + lbl + '<select id="' + id + '" name="linkId"><option value=""></option>' + (A.cache.incidents || []).map((o) => '<option value="' + esc(o.id) + '"' + (v === o.id ? ' selected' : '') + '>' + esc(t('m_incidents') + ': ' + o.no) + '</option>').join('') + (A.cache.training || []).map((o) => '<option value="' + esc(o.id) + '"' + (v === o.id ? ' selected' : '') + '>' + esc(t('m_training') + ': ' + o.title) + '</option>').join('') + '</select></div>';
     }
     const type = f.type === 'datetime' ? 'datetime-local' : f.type;
     return '<div class="fl">' + lbl + '<input id="' + id + '" name="' + f.k + '" type="' + type + '" value="' + esc(v == null ? '' : v) + '"' + req + (f.type === 'number' ? ' inputmode="decimal" step="' + (f.step || '1') + '" min="' + (f.min == null ? '' : f.min) + '"' : '') + ' maxlength="300"></div>';
@@ -535,7 +556,7 @@
   }
 
   function toCSV(rows, cols) {
-    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const q = (v) => { const s = String(v == null ? '' : v); const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s; return '"' + safe.replace(/"/g, '""') + '"'; };
     return '\ufeff' + [cols.map((c) => q(c.label)).join(',')].concat(rows.map((r) => cols.map((c) => q(c.get(r))).join(','))).join('\r\n');
   }
   function download(name, text, type) {
@@ -1164,7 +1185,7 @@
           '</div>' +
         '</div>' +
         '<div class="row wrap between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">' +
-          '<div class="row wrap" style="flex:1;min-width:220px">' +
+          '<div class="row wrap" style="flex:1;min-width:min(100%,220px)">' +
             '<label style="display:flex;align-items:center;gap:6px;font-size:12px"><b>' + esc(t('app_chk_inspector')) + ':</b>' +
               '<input id="appInspector" value="' + esc(inspectorName) + '" style="max-width:180px;min-height:30px;padding:3px 7px;font-size:12px">' +
             '</label>' +
@@ -1177,7 +1198,7 @@
           '</div>' +        '</div>' +
         '<div style="margin-top:10px;padding:10px 12px;background:var(--navy);border-radius:10px;border:1px solid var(--line-hi)">' +
           '<div class="row between wrap" style="margin-bottom:6px"><b>' + esc(t('crew_roster_title')) + '</b><button type="button" class="btn sm pri" data-savecrew="' + appId + '">' + esc(t('crew_save_btn')) + '</button></div>' +
-          '<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">' +
+          '<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px">' +
             '<div class="fl"><label class="muted sm">' + esc(t('crew_officer')) + '</label><input id="crew_off_' + appId + '" value="' + esc((getAppCrewState()[appId] || {}).officer || '') + '"></div>' +
             '<div class="fl"><label class="muted sm">' + esc(t('crew_driver')) + '</label><input id="crew_drv_' + appId + '" value="' + esc((getAppCrewState()[appId] || {}).driver || '') + '"></div>' +
             '<div class="fl"><label class="muted sm">' + esc(t('crew_ff1')) + '</label><input id="crew_ff1_' + appId + '" value="' + esc((getAppCrewState()[appId] || {}).ff1 || '') + '"></div>' +
@@ -1460,7 +1481,7 @@
         '<div id="baCamStatusTxt" style="position:absolute;bottom:8px;left:12px;right:12px;text-align:center;font-family:monospace;font-size:11.5px;color:#38bdf8;background:rgba(7,16,29,0.85);padding:4px 8px;border-radius:6px">OPTICAL RETICLE ACTIVE — READY FOR CODE-128B / QR TRANSPONDER</div>' +
       '</div>' +
       '<div style="margin-top:8px"><b style="font-size:12.5px;color:var(--accent)">' + esc(t('ba_quick_presets_lbl')) + '</b>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-top:6px">' +
           presets.map((p) => '<button type="button" class="btn sm" data-camscan="' + esc(p.code) + '" style="text-align:start;justify-content:flex-start;padding:8px 10px">' + esc(p.label) + '</button>').join('') +
         '</div>' +
       '</div>' +
@@ -1598,7 +1619,7 @@
       '</div>' +
       '<div style="margin-top:10px;padding:10px 12px;background:var(--navy);border-radius:10px;border:1px dashed var(--blue)">' +
         '<div class="row wrap" style="gap:8px;align-items:flex-end">' +
-          '<div class="fl" style="flex:1;min-width:240px"><label><b>' + esc(t('ba_scan_input_lbl')) + '</b></label>' +
+          '<div class="fl" style="flex:1;min-width:min(100%,240px)"><label><b>' + esc(t('ba_scan_input_lbl')) + '</b></label>' +
             '<input id="baConScanInput" placeholder="' + esc(t('ba_scan_input_ph')) + '" style="font-family:monospace">' +
           '</div>' +
           '<button type="button" class="btn sm" id="baConModeBtn" style="border-color:' + (scanMode === 'out' ? 'var(--crit)' : 'var(--ok)') + ';color:' + (scanMode === 'out' ? 'var(--crit)' : 'var(--ok)') + '">' + esc(t(scanMode === 'out' ? 'ba_scan_mode_out' : 'ba_scan_mode_in')) + '</button>' +
@@ -1614,7 +1635,7 @@
       '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px;align-items:start">' +
         '<div>' +
-          '<div class="fgrid" style="grid-template-columns:1fr 1fr;gap:8px">' +
+          '<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px">' +
             '<div class="fl" style="grid-column:1/-1"><label>' + esc(t('ba_pick_wearer')) + '</label>' +
               '<select id="baConPickWearer" style="font-weight:700">' +
                 activeList.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === selId ? ' selected' : '') + '>🫁 ' + esc(x.setId + ' — ' + x.wearer + ' (' + (x.location || 'No Loc') + ')') + '</option>').join('') +
@@ -1631,7 +1652,7 @@
             '<div class="row between" style="margin-bottom:4px"><small style="color:var(--blue);font-weight:800">' + esc(t('ba_scan_log_title')) + '</small><span class="bd bd-ok" style="font-size:10px">CODE-128B · ISO QR</span></div>' +
             '<div style="display:grid;gap:4px;font-size:11.5px">' +
               scanLogs.map((lg) =>
-                '<div class="row between" style="padding:3px 6px;background:var(--card);border-radius:5px">' +
+                '<div class="row between wrap" style="padding:3px 6px;background:var(--card);border-radius:5px;gap:4px 8px">' +
                   '<span><code style="color:var(--accent)">' + esc(lg.at) + '</code> · <span class="bd ' + (lg.mode === 'EXIT' ? 'bd-mute' : 'bd-ok') + '" style="font-size:9.5px">' + esc(lg.mode) + '</span> <b>' + esc(lg.setId) + '</b> (' + esc(lg.wearer) + ')</span>' +
                   '<span class="muted">📍 ' + esc(lg.loc) + ' · <b>' + esc(lg.bar) + ' bar</b></span>' +
                 '</div>'
@@ -2175,7 +2196,7 @@
         toast(t('pin_locked', { s: waitSec }), 'bad');
         return render();
       }
-      const pin = prompt(t('enter_pin'));
+      const pin = await promptBox(t('enter_pin'), { type: 'password' });
       if (pin === null) return render();
       const enteredHash = await hashPin(pin, hex2buf(P.pinSalt));
       if (enteredHash !== P.pinHash) {
@@ -2196,7 +2217,7 @@
     P.role = role; await savePrefs(); await logAct('role', role); await render();
   }
   async function setPin() {
-    const pin = prompt(t('new_pin'));
+    const pin = await promptBox(t('new_pin'), { type: 'password' });
     if (pin === null) return;
     if (pin === '') { delete A.prefs.pinHash; delete A.prefs.pinSalt; await savePrefs(); return toast(t('pin_cleared'), 'ok'); }
     if (pin.length < 4) return toast(t('pin_short'), 'bad');
@@ -2222,10 +2243,13 @@
     let tpl = A._cleanTemplateHtml || ('<!doctype html>\n' + document.documentElement.outerHTML);
     if (tpl.includes('<link rel="stylesheet" href="css/styles.css">')) {
       try {
-        const cssRes = await fetch('css/styles.css');
-        if (cssRes.ok) {
-          const cssTxt = await cssRes.text();
-          tpl = tpl.replace('<link rel="stylesheet" href="css/styles.css">', () => '<style>\n' + cssTxt + '\n</style>');
+        const cssMatches = Array.from(tpl.matchAll(/<link rel="stylesheet" href="([^"]+)">/g));
+        for (const cm of cssMatches) {
+          const cssRes = await fetch(cm[1]);
+          if (cssRes.ok) {
+            const cssTxt = await cssRes.text();
+            tpl = tpl.replace(cm[0], () => '<style>\n' + cssTxt + '\n</style>');
+          }
         }
         const scrMatches = Array.from(tpl.matchAll(/<script src="([^"]+)"><\/script>/g));
         for (const m of scrMatches) {
@@ -2253,7 +2277,7 @@
     await logAct('backup', JSON.stringify(b.counts)); toast(t('backup_done'), 'ok'); render();
   }
   async function backupEncrypted() {
-    const pass = prompt(t('enc_pass_prompt'));
+    const pass = await promptBox(t('enc_pass_prompt'), { type: 'password' });
     if (!pass) return;
     if (pass.length < 4) return toast(t('pin_short'), 'bad');
     try {
@@ -2273,7 +2297,7 @@
   async function restoreEncryptedFile(file) {
     let encObj;
     try { encObj = JSON.parse(await file.text()); } catch (e) { return toast(t('err_bad_json'), 'bad'); }
-    const pass = prompt(t('enc_dec_prompt'));
+    const pass = await promptBox(t('enc_dec_prompt'), { type: 'password' });
     if (!pass) return;
     try {
       const plainObj = await DB.decryptBackupPayload(encObj, pass);
@@ -2385,7 +2409,7 @@
       '<p class="muted sm">' + esc(t('pkt_desc')) + '</p>' +
       '<div class="row wrap" style="gap:14px;align-items:center;background:var(--navy);padding:10px 14px;border-radius:10px;border:1px solid var(--line-hi);margin-bottom:10px">' +
         '<div style="width:118px;height:118px;background:#fff;padding:6px;border-radius:8px;flex:none">' + qrSvg + '</div>' +
-        '<div style="flex:1;min-width:200px"><h4 style="margin:0 0 4px">' + esc(t('pkt_qr_title')) + '</h4><p class="muted sm" style="margin:0">' + esc(actIncs.length + ' Active Incidents · ' + actBa.length + ' Active BA Wearers · Wind ' + pkt.wx.dir + '° @ ' + pkt.wx.spd + 'kt') + '</p></div>' +
+        '<div style="flex:1;min-width:min(100%,200px)"><h4 style="margin:0 0 4px">' + esc(t('pkt_qr_title')) + '</h4><p class="muted sm" style="margin:0">' + esc(actIncs.length + ' Active Incidents · ' + actBa.length + ' Active BA Wearers · Wind ' + pkt.wx.dir + '° @ ' + pkt.wx.spd + 'kt') + '</p></div>' +
       '</div>' +
       '<div class="fl"><textarea id="pktOut" rows="5" readonly style="font-family:monospace;font-size:.78rem">' + esc(jsonStr) + '</textarea></div>' +
       '<div class="row wrap" style="margin:.5rem 0 1rem">' +
@@ -2658,7 +2682,7 @@
     hud.innerHTML =
       '<div style="height:4px;background:#1e3a5f;border-radius:99px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#ea580c,#38bdf8);transition:width .3s"></div></div>' +
       '<div class="row between wrap" style="gap:8px;align-items:flex-start">' +
-        '<div style="flex:1;min-width:240px">' +
+        '<div style="flex:1;min-width:min(100%,240px)">' +
           '<div style="font-size:11px;font-weight:800;color:var(--accent)">' + esc(t('tour_title')) + '</div>' +
           '<b style="font-size:15px;display:block;margin:2px 0;color:#fff">' + esc(ar ? st.arTitle : st.enTitle) + '</b>' +
           '<p style="margin:0;font-size:12.5px;color:#cbd5e1;line-height:1.45">' + esc(ar ? st.arTalk : st.enTalk) + '</p>' +
@@ -2883,7 +2907,19 @@
         case 'backup': await backupNow(); break;
         case 'savebd': A.prefs.backupDays = Math.max(1, Number($('#s_bd').value) || 7); await savePrefs(); toast(t('saved'), 'ok'); break;
         case 'wipe': if (await confirmBox(t('confirm_wipe'), 'DELETE')) { const snap = await DB.exportAll(); download('frmcc-v5-pre-wipe-snapshot-' + Date.now() + '.json', JSON.stringify(snap), 'application/json'); for (const s of DB.BACKUP_STORES) if (s !== 'settings') await DB.clear(s); await DB.log('wipe', 'all operational data (snapshot downloaded)'); await refresh(); } break;
-        case 'savesync': A.prefs.syncUrl = $('#s_su').value.trim(); if ($('#s_st')) A.prefs.syncToken = $('#s_st').value.trim(); A.sync.state = navigator.onLine ? 'online' : 'offline'; await savePrefs(); connectLiveSync(); toast(t('saved'), 'ok'); renderTop(); render(); break;
+        case 'savesync': {
+          const rawUrl = $('#s_su').value.trim();
+          if (rawUrl) {
+            let validUrl = false;
+            try {
+              const u = new URL(rawUrl);
+              const h = u.hostname;
+              validUrl = u.protocol === 'https:' || (u.protocol === 'http:' && (h === 'localhost' || h === '127.0.0.1' || /^192\.168\.\d{1,3}\.\d{1,3}$/.test(h) || /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)));
+            } catch (err) { validUrl = false; }
+            if (!validUrl) { toast(t('err_url') || 'Invalid Sync URL (use https:// or local LAN http://)', 'bad'); break; }
+          }
+          A.prefs.syncUrl = rawUrl; if ($('#s_st')) A.prefs.syncToken = $('#s_st').value.trim(); A.sync.state = navigator.onLine ? 'online' : 'offline'; await savePrefs(); connectLiveSync(); toast(t('saved'), 'ok'); renderTop(); render(); break;
+        }
         case 'syncnow': await syncNow(); render(); break;
         case 'cres': { const c = (A.cache.conflicts || []).find((x) => x.id === id); if (el.dataset.w === 'incoming') { const keep = Object.assign({}, c.local, { id: DB.uid('bak') }); await DB.put(c.store, Object.assign({}, c.incoming), { force: true }); await DB.put(c.store, Object.assign(keep, { notes: ((keep.notes || '') + ' [' + t('conflict_backup') + ']').trim() }), { force: true }); } await DB.del('conflicts', id); await logAct('conflict', c.store + ' ' + el.dataset.w); await refresh(); break; }
         case 'install': if (A.installEvt) { A.installEvt.prompt(); } else toast(t('install_hint'), 'info'); break;

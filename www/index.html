@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>Fire Rescue Mobile Command Center V5</title>
 <meta name="theme-color" content="#0b1626">
 <meta name="description" content="Offline-first bilingual fire rescue command and readiness platform (training and planning aid).">
@@ -13,7 +14,6 @@
 <link rel="stylesheet" href="css/pro-ux.css">
 <script>/* apply saved theme/lang before first paint to avoid a flash */
 try{var l=localStorage.getItem('frmcc.lang')||'ar',t=localStorage.getItem('frmcc.theme')||'dark',r=document.documentElement;r.lang=l;r.dir=l==='ar'?'rtl':'ltr';r.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="apk-pro-ux.css">
 </head>
 <body>
 <div id="root"><p style="padding:2rem;font-family:system-ui">Loading… / جارٍ التحميل…</p></div>
@@ -29,6 +29,5 @@ try{var l=localStorage.getItem('frmcc.lang')||'ar',t=localStorage.getItem('frmcc
 <script src="js/reports.js"></script>
 <script src="js/shifts.js"></script>
 <script src="js/pro-ux.js"></script>
-<script src="apk-pro-ux.js"></script>
 </body>
 </html>

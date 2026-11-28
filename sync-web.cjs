@@ -2,8 +2,8 @@
 'use strict';
 /**
  * Copies the latest 100% offline web assets from ../app/ into ./www/,
- * injects the UI/UX Pro Max native Android layer (pro-ux/apk-pro-ux.css & .js),
- * and prepares ./www for Capacitor Android sync & APK build.
+ * keeps ./pro-ux/ mirrored from ../app/css/pro-ux.css & ../app/js/pro-ux.js
+ * WITHOUT double-injecting duplicate CSS/JS tags (app/index.html already loads pro-ux).
  */
 const fs = require('fs');
 const path = require('path');
@@ -26,19 +26,12 @@ function copyDir(src, dst) {
 if (fs.existsSync(DST)) fs.rmSync(DST, { recursive: true, force: true });
 copyDir(SRC, DST);
 
-/* Inject UI/UX Pro Max native Android CSS & JS */
+/* Keep apk/pro-ux/ mirror in sync with single source of truth in ../app/ */
 if (fs.existsSync(PRO)) {
-  fs.copyFileSync(path.join(PRO, 'apk-pro-ux.css'), path.join(DST, 'apk-pro-ux.css'));
-  fs.copyFileSync(path.join(PRO, 'apk-pro-ux.js'), path.join(DST, 'apk-pro-ux.js'));
-  const idxPath = path.join(DST, 'index.html');
-  let html = fs.readFileSync(idxPath, 'utf8');
-  if (!html.includes('apk-pro-ux.css')) {
-    html = html.replace('</head>', '<link rel="stylesheet" href="apk-pro-ux.css">\n</head>');
-  }
-  if (!html.includes('apk-pro-ux.js')) {
-    html = html.replace('</body>', '<script src="apk-pro-ux.js"></script>\n</body>');
-  }
-  fs.writeFileSync(idxPath, html, 'utf8');
+  const appProCss = path.join(SRC, 'css', 'pro-ux.css');
+  const appProJs = path.join(SRC, 'js', 'pro-ux.js');
+  if (fs.existsSync(appProCss)) fs.copyFileSync(appProCss, path.join(PRO, 'apk-pro-ux.css'));
+  if (fs.existsSync(appProJs)) fs.copyFileSync(appProJs, path.join(PRO, 'apk-pro-ux.js'));
 }
 
-console.log('[apk:sync-web] Synced ../app + pro-ux (UI/UX Pro Max Android Layer) -> ./www successfully.');
+console.log('[apk:sync-web] Synced ../app -> ./www cleanly (single-load pro-ux, zero duplicates).');

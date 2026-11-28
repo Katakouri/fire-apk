@@ -178,13 +178,13 @@
     const dir = lang === 'en' ? 'ltr' : 'rtl';
     const docRef = 'FRMCC-V5-' + A.today().replace(/-/g, '') + '-' + String(Date.now()).slice(-4);
     const css = 'body{font:13px/1.5 "Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;color:#111;margin:24px}' +
-      '.rhdr{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:3px solid #ea580c;padding-bottom:10px;margin-bottom:10px}' +
+      '.rhdr{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:3px solid #ea580c;padding-bottom:10px;margin-bottom:10px}' +
       '.rbrand{display:flex;align-items:center;gap:10px}.rbrand svg{width:40px;height:40px;flex:none}' +
       'h1{font-size:19px;margin:0 0 2px;color:#0f172a}h2{font-size:14.5px;margin:18px 0 6px;border-bottom:2px solid #ea580c;padding-bottom:3px;color:#0f172a}' +
       '.rmeta{border-collapse:collapse;font-size:11px;width:100%;margin-bottom:10px}.rmeta td{border:1px solid #cbd5e1;padding:4px 8px;background:#f8fafc}' +
       'table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #94a3b8;padding:5px 7px;text-align:start;vertical-align:top}th{background:#e2e8f0;color:#0f172a;font-weight:700}' +
       '.m{color:#475569;font-size:11px}.w{border:1px solid #dc2626;background:#fef2f2;color:#7f1d1d;padding:7px 10px;margin:10px 0;font-size:11px;border-radius:4px}' +
-      '.rsigs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:11.5px}' +
+      '.rsigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:26px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:11.5px}' +
       '.rsig{border:1px dashed #94a3b8;padding:10px 12px;border-radius:6px;background:#f8fafc}.rsig b{display:block;margin-bottom:22px;color:#0f172a}';
     const sig1 = type === 'handover' ? 'ho_sig_out' : 'rep_sig_ic';
     const sig2 = type === 'handover' ? 'ho_sig_in' : 'rep_sig_hse';
@@ -205,7 +205,7 @@
     return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" dir="' + dir + '"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Report</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><h3>' + esc(title) + '</h3>' + sections.map((s) => '<table border="1"><tr><th colspan="' + s.cols.length + '">' + esc(s.title) + '</th></tr><tr>' + s.cols.map((c) => '<th>' + esc(c) + '</th>').join('') + '</tr>' + s.rows.map((r) => '<tr>' + r.map((x) => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') + '</table><br>').join('') + '</body></html>';
   }
   function toCsv(sections) {
-    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const q = (v) => { const s = String(v == null ? '' : v); const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s; return '"' + safe.replace(/"/g, '""') + '"'; };
     return '\ufeff' + sections.map((s) => [q(s.title)].concat([s.cols.map(q).join(',')], s.rows.map((r) => r.map(q).join(','))).join('\r\n')).join('\r\n\r\n');
   }
   function printHtml(html) {

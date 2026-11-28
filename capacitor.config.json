@@ -3,13 +3,13 @@
   "appName": "Fire Rescue V5",
   "webDir": "www",
   "android": {
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "backgroundColor": "#07101d",
     "captureInput": true,
     "webContentsDebuggingEnabled": false
   },
   "server": {
     "androidScheme": "https",
-    "cleartext": true
+    "cleartext": false
   }
 }

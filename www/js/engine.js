@@ -26,7 +26,7 @@
     if (frame) return frame;
     frame = document.createElement('iframe');
     frame.title = t('engine_title');
-    if (window.__V4_ENGINE_HTML__) frame.srcdoc = window.__V4_ENGINE_HTML__;
+    /* single srcdoc assignment */
     frame.srcdoc = window.__V4_ENGINE_HTML__ || '';
     frame.setAttribute('loading', 'eager');
     frame.addEventListener('load', () => { ready = false; setTimeout(onLoaded, 120); });
@@ -1906,7 +1906,7 @@
         (list.length ? list.map((p) => '<tr>' +
           '<td data-label="' + esc(t('ptw_no')) + '"><b>' + esc(p.no) + '</b></td>' +
           '<td data-label="' + esc(t('ptw_type')) + '"><span class="bd bd-warn">🔥 ' + esc(p.type) + '</span></td>' +
-          '<td data-label="' + esc(t('f_location')) + '"><select data-ptwloc="' + esc(p.id) + '" style="min-width:185px;min-height:30px;padding:3px 6px;font-size:11.5px">' + placeOpts(p.location) + '</select></td>' +
+          '<td data-label="' + esc(t('f_location')) + '"><select data-ptwloc="' + esc(p.id) + '" style="width:100%;max-width:100%;min-width:0;min-height:34px;padding:4px 8px;font-size:12px">' + placeOpts(p.location) + '</select></td>' +
           '<td data-label="' + esc(t('ptw_gas_test')) + '"><span class="bd bd-ok">' + esc(p.gas) + '</span></td>' +
           '<td data-label="' + esc(t('ptw_firewatch')) + '"><b>' + esc(p.watch) + '</b></td>' +
           '<td class="ra">' +
@@ -2103,7 +2103,7 @@
         '</div>' +
       '</div>' +
       '<div class="row wrap" style="gap:12px;margin:8px 0;padding:10px;background:var(--navy);border-radius:10px;border:1px solid var(--line-hi)">' +
-        '<label style="flex:1;min-width:240px"><b>' + esc(t('ba_pick_place')) + '</b>' +
+        '<label style="flex:1;min-width:min(100%,240px)"><b>' + esc(t('ba_pick_place')) + '</b>' +
           '<select id="mapBaMovePlace" style="margin-top:4px;font-weight:700;border-color:var(--accent)">' + opts + '</select>' +
         '</label>' +
         '<div><span class="muted sm">' + esc(t('ba_pressure')) + '</span><div><b style="font-size:18px;color:#4ade80">' + esc(b.pressure + ' bar') + '</b></div></div>' +

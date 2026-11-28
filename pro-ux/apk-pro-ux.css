@@ -327,11 +327,42 @@ input, textarea, select, code, pre, .repbox {
     overflow-x: hidden !important;
     box-sizing: border-box !important;
   }
-  .card, .hero, .tw, .sh-grid-2, .sh-sig-grid {
+  .card, .hero, .tw, .sh-grid-2, .sh-sig-grid, .repbox, .app-deck, .sim-deck, .sim-console, .cad-hud, .par-strip, .ba-alarm-banner, .fg-alarm-strip {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
+  }
+  .row, .toolbar, .heroact, .mact, .sim-unit-row, .alist li {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+  }
+  .row > *, .toolbar > *, .fgrid > *, .grid2 > *, .kpis > *, .dl > *, .results > *, .pfp-grid > *, .wb-grid > *, .iap-grid > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  select, input:not([type=checkbox]):not([type=radio]), textarea {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  img, svg, canvas, video {
+    max-width: 100% !important;
+  }
+  .tbl td > select, .tbl td > input {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .repbox {
+    overflow-x: auto !important;
+    padding: 12px !important;
+  }
+  .repbox table {
+    width: 100% !important;
+    word-break: break-word;
   }
   .sh-grid-2, .sh-sig-grid {
     grid-template-columns: minmax(0, 1fr) !important;

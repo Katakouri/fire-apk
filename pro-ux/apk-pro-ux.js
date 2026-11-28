@@ -1,8 +1,10 @@
-/* Fire Rescue Mobile Command Center V5.6 — Native Android Pro UX Layer
-   Adds: Mobile Tactical Telemetry Ribbon, Tactile Haptics (navigator.vibrate),
-         Slide-Up Bottom Sheet Scrim, and Android Hardware Back-Button Guard */
+/* Fire Rescue Mobile Command Center V5.7 — Native Mobile & Android Pro UX Layer
+   Adds: Mobile Tactical Telemetry Ribbon (diff-updated timer with zero DOM thrashing),
+         Tactile Haptics (navigator.vibrate), and Android Hardware Back-Button Guard */
 (() => {
   'use strict';
+  if (window.__FRMCC_PRO_UX_INIT__) return;
+  window.__FRMCC_PRO_UX_INIT__ = true;
 
   function haptic(pattern) {
     try {
@@ -12,7 +14,8 @@
     } catch (e) { /* ignore */ }
   }
 
-  function renderMobileTelemetryRibbon() {
+  let _lastKey = '';
+  function renderMobileTelemetryRibbon(force) {
     const A = window.APP;
     if (!A || !A.ready) return;
     const topEl = document.getElementById('top');
@@ -25,16 +28,24 @@
       strip.setAttribute('role', 'region');
       strip.setAttribute('aria-label', 'Mobile Command Telemetry');
       topEl.parentNode.insertBefore(strip, topEl.nextSibling);
+      _lastKey = '';
     }
 
     const info = A.computeShiftAt ? A.computeShiftAt(Date.now()) : { activeShift: 'BRAVO', hoursStr: '06:00–18:00', remainHhMmSs: '--:--:--' };
     const wx = A.wxText ? A.wxText() : 'NW 315° · 18 kt';
     const ar = A.prefs && A.prefs.lang === 'ar';
+    const key = [info.activeShift, wx, ar ? 'ar' : 'en'].join('|');
+
+    if (!force && key === _lastKey) {
+      const tm = document.getElementById('mobShiftTimer');
+      if (tm) { tm.textContent = '-' + info.remainHhMmSs; return; }
+    }
+    _lastKey = key;
 
     strip.innerHTML =
       '<a class="mob-pill shift-pill" href="#/shifts" aria-label="Active Shift">' +
         '<span>🛡️</span><b>' + A.esc(info.activeShift) + '</b>' +
-        '<span style="font-family:var(--mono);font-size:11px;opacity:.9">-' + A.esc(info.remainHhMmSs) + '</span>' +
+        '<span id="mobShiftTimer" style="font-family:var(--mono);font-size:11px;opacity:.9">-' + A.esc(info.remainHhMmSs) + '</span>' +
       '</a>' +
       '<button type="button" class="mob-pill" data-act="wxmodal" aria-label="Weather Vector">➤ ' + A.esc(wx) + '</button>' +
       '<button type="button" class="mob-pill tour-pill" data-act="livetour" aria-label="60s Live Tour">' + A.esc(ar ? '🎯 جولة 60ث' : '🎯 60s Tour') + '</button>' +
@@ -74,11 +85,11 @@
       setTimeout(hookIntoApp, 120);
       return;
     }
-    A.hooks.push(() => setTimeout(renderMobileTelemetryRibbon, 25));
-    setTimeout(renderMobileTelemetryRibbon, 200);
+    A.hooks.push(() => setTimeout(() => renderMobileTelemetryRibbon(false), 25));
+    setTimeout(() => renderMobileTelemetryRibbon(true), 200);
     setInterval(() => {
       const strip = document.getElementById('mobStatusStrip');
-      if (strip && window.innerWidth <= 900) renderMobileTelemetryRibbon();
+      if (strip && window.innerWidth <= 900) renderMobileTelemetryRibbon(false);
     }, 1000);
   }
 

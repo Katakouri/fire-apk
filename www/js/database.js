@@ -13,8 +13,19 @@
   STORES.forEach((s) => { memStores[s] = new Map(); });
 
   const uid = (p) => (p || 'r') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const UNSAFE_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  function stripUnsafeKeys(obj, depth) {
+    if (!obj || typeof obj !== 'object' || (depth || 0) > 10) return obj;
+    if (Array.isArray(obj)) return obj.map((item) => stripUnsafeKeys(item, (depth || 0) + 1));
+    const clean = {};
+    for (const k of Object.keys(obj)) {
+      if (UNSAFE_PROTO_KEYS.has(k)) continue;
+      clean[k] = stripUnsafeKeys(obj[k], (depth || 0) + 1);
+    }
+    return clean;
+  }
   function sanitizeRecord(store, record) {
-    const r = Object.assign({}, record);
+    const r = stripUnsafeKeys(Object.assign({}, record), 0);
     const fields = store === 'incidents' ? ['team', 'commander', 'assigned']
       : store === 'training' ? ['participants', 'attendance']
         : store === 'ba' ? ['wearerId'] : [];
@@ -394,7 +405,9 @@
     for (const [s, recs] of Object.entries(j.data)) {
       if (!BACKUP_STORES.includes(s) && !REMOVED_STORES.includes(s)) bad('UNKNOWN_STORE');
       if (!Array.isArray(recs)) bad('BAD_DATA');
-      for (const r of recs) if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) bad('BAD_RECORD');
+      for (const r of recs) {
+        if (!r || typeof r !== 'object' || Array.isArray(r) || typeof r.id !== 'string' || !r.id || UNSAFE_PROTO_KEYS.has(r.id)) bad('BAD_RECORD');
+      }
     }
     return true;
   }

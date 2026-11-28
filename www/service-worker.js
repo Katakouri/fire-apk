@@ -1,7 +1,7 @@
 /* Fire Rescue Mobile Command Center V5 - service worker.
    Strategy: precache the whole app shell (cache-first); navigation falls back to the cached index.html.
    Requires HTTPS or http://localhost - it is NOT active when the page is opened via file://. */
-const VERSION = 'frmcc-v5.7.0';
+const VERSION = 'frmcc-v5.7.1';
 const CORE = [
   './', 'index.html', 'manifest.json', 'css/styles.css', 'css/pro-ux.css',
   'js/app.js', 'js/engine.js', 'js/map-builder.js', 'js/tools.js', 'js/reports.js', 'js/shifts.js', 'js/pro-ux.js', 'js/database.js',
