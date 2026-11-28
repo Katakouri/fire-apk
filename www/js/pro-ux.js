@@ -130,7 +130,9 @@
         if (act === 'incident' && A.openForm) {
           A.openForm('incidents');
         } else if (act === 'scanba') {
+          if (A.S) A.S.sub_ba = 'scan';
           location.hash = '#/ba';
+          if (A.render) A.render();
           setTimeout(() => {
             const camBtn = document.getElementById('baConCamBtn');
             if (camBtn) camBtn.click();

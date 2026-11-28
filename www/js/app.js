@@ -1633,150 +1633,317 @@
   function pushBaScanLog(entry) {
     const list = getBaScanLog();
     list.unshift(entry);
-    if (list.length > 8) list.length = 8;
+    if (list.length > 20) list.length = 20;
     lsSet('frmcc.baScanLog', JSON.stringify(list));
   }
 
   function renderBaLocationConsoleHtml(rows) {
+    const ar = isAr();
     const activeList = rows.map((x) => x.r);
     const selId = A.S.baConsoleId && activeList.some((x) => x.id === A.S.baConsoleId) ? A.S.baConsoleId : (activeList[0] ? activeList[0].id : '__new__');
     const curRec = activeList.find((x) => x.id === selId) || {
       id: '__new__',
       setId: A.S.baDraftSet || ('BA-0' + (activeList.length + 1)),
-      wearer: A.S.baDraftWearer || (isAr() ? 'النقيب طارق الدوسري' : 'Capt. Tariq Al-Dosari'),
+      wearer: A.S.baDraftWearer || (ar ? 'النقيب طارق الدوسري' : 'Capt. Tariq Al-Dosari'),
       pressure: A.S.baDraftBar || 300,
       team: A.S.baDraftTeam || 'Alpha-1 (Attack)',
       location: A.S.baDraftLoc || BA_MAP_PLACES[1].id
     };
     const scanMode = A.S.baScanMode || 'in';
-    const scanLogs = getBaScanLog().slice(0, 4);
+    const durMin = A.S.baDraftDur || 30;
 
-    return '<section class="card" style="border:1.5px solid var(--blue);background:linear-gradient(160deg,var(--card),var(--navy))">' +
-      '<div class="row between wrap" style="gap:10px">' +
-        '<div><h3>' + esc(t('ba_console_title')) + '</h3><p class="muted sm">' + esc(t('ba_console_sub')) + '</p></div>' +
-        '<div class="row wrap">' +
-          '<button type="button" class="btn sm pri" id="baConSaveBtn">' + esc(t('ba_checkin_loc_btn')) + '</button>' +
-          '<button type="button" class="btn sm" id="baConCamBtn" style="border-color:var(--blue);color:var(--blue)">' + esc(t('ba_cam_scan_btn')) + '</button>' +
-          '<button type="button" class="btn sm" id="baConSeeMapBtn">' + esc(t('ba_see_map_btn')) + '</button>' +
-          '<button type="button" class="btn sm" id="baConModalBtn">' + esc(t('ba_qr_loc_btn')) + '</button>' +
-          '<button type="button" class="btn sm" id="baConBatchPrintBtn">' + esc(t('ba_batch_print_btn')) + '</button>' +
+    return '<div class="scba-stack">' +
+      /* 2A. Barcode / QR Optical Scanner Studio */
+      '<section class="card scba-card scba-scan-card">' +
+        '<div class="scba-card-head">' +
+          '<div><h3>' + esc(t('ba_console_title')) + '</h3><p class="muted sm">' + esc(t('ba_console_sub')) + '</p></div>' +
+          '<button type="button" class="btn scba-btn scba-btn-pri" id="baConCamBtn">' + esc(t('ba_cam_scan_btn')) + '</button>' +
         '</div>' +
-      '</div>' +
-      '<div style="margin-top:10px;padding:10px 12px;background:var(--navy);border-radius:10px;border:1px dashed var(--blue)">' +
-        '<div class="row wrap" style="gap:8px;align-items:flex-end">' +
-          '<div class="fl" style="flex:1;min-width:min(100%,240px)"><label><b>' + esc(t('ba_scan_input_lbl')) + '</b></label>' +
-            '<input id="baConScanInput" placeholder="' + esc(t('ba_scan_input_ph')) + '" style="font-family:monospace">' +
+        '<div class="scba-scan-box">' +
+          '<div class="fl"><label for="baConScanInput"><b>' + esc(t('ba_scan_input_lbl')) + '</b></label>' +
+            '<input id="baConScanInput" class="scba-input mono" placeholder="' + esc(t('ba_scan_input_ph')) + '">' +
           '</div>' +
-          '<button type="button" class="btn sm" id="baConModeBtn" style="border-color:' + (scanMode === 'out' ? 'var(--crit)' : 'var(--ok)') + ';color:' + (scanMode === 'out' ? 'var(--crit)' : 'var(--ok)') + '">' + esc(t(scanMode === 'out' ? 'ba_scan_mode_out' : 'ba_scan_mode_in')) + '</button>' +
-          '<button type="button" class="btn sm pri" id="baConScanBtn">' + esc(t('ba_scan_btn')) + '</button>' +
-        '</div>' +
-        '<div class="row wrap" style="gap:6px;margin-top:8px;align-items:center">' +
-          '<small class="muted"><b>' + esc(t('ba_quick_presets_lbl')) + '</b></small>' +
-          '<button type="button" class="chip sm" data-quickscan="BA-01 | GRID-G3 | 300BAR | Capt. Tariq Al-Dosari">⚡ BA-01 · TK-2 (Grid G3 · 300 bar)</button>' +
-          '<button type="button" class="chip sm" data-quickscan="BA-02 | GRID-D2 | 285BAR | FF. Fahad Al-Harbi">⚡ BA-02 · Train 1 (Grid D2 · 285 bar)</button>' +
-          '<button type="button" class="chip sm" data-quickscan="BA-03 | GRID-I8 | 290BAR | Sgt. Omar Al-Zahrani">⚡ BA-03 · Marine Jetty (Grid I8 · 290 bar)</button>' +
-          '<button type="button" class="chip sm" data-quickscan="BA-04 | GRID-I2 | 275BAR | WO. Salem Al-Qahtani">⚡ BA-04 · Slug Catcher (Grid I2 · 275 bar)</button>' +
-        '</div>' +
-      '</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px;align-items:start">' +
-        '<div>' +
-          '<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px">' +
-            '<div class="fl" style="grid-column:1/-1"><label>' + esc(t('ba_pick_wearer')) + '</label>' +
-              '<select id="baConPickWearer" style="font-weight:700">' +
-                activeList.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === selId ? ' selected' : '') + '>🫁 ' + esc(x.setId + ' — ' + x.wearer + ' (' + (x.location || 'No Loc') + ')') + '</option>').join('') +
-                '<option value="__new__"' + (selId === '__new__' ? ' selected' : '') + '>' + esc(t('ba_new_entry_opt')) + '</option>' +
-              '</select></div>' +
-            '<div class="fl" style="grid-column:1/-1"><label><b style="color:var(--accent)">' + esc(t('ba_pick_place')) + '</b></label>' +
-              '<select id="baConLoc" style="font-weight:700;border-color:var(--accent)">' + baPlaceOptionsHtml(curRec.location) + '</select></div>' +
-            '<div class="fl"><label>' + esc(t('ba_set')) + '</label><input id="baConSet" value="' + esc(curRec.setId) + '"></div>' +
-            '<div class="fl"><label>' + esc(t('ba_pressure')) + ' (bar)</label><input id="baConBar" type="number" min="0" max="350" value="' + esc(curRec.pressure) + '"></div>' +
-            '<div class="fl"><label>' + esc(t('ba_wearer')) + '</label><input id="baConWearer" value="' + esc(curRec.wearer) + '"></div>' +
-            '<div class="fl"><label>' + esc(t('f_team')) + '</label><input id="baConTeam" value="' + esc(curRec.team || 'Alpha-1') + '"></div>' +
+          '<div class="scba-btn-grid-2">' +
+            '<button type="button" class="btn scba-btn ' + (scanMode === 'out' ? 'scba-btn-danger' : 'scba-btn-ok') + '" id="baConModeBtn">' + esc(t(scanMode === 'out' ? 'ba_scan_mode_out' : 'ba_scan_mode_in')) + '</button>' +
+            '<button type="button" class="btn scba-btn scba-btn-pri" id="baConScanBtn">' + esc(t('ba_scan_btn')) + '</button>' +
           '</div>' +
-          '<div style="margin-top:10px;background:var(--navy);border:1px solid var(--line-hi);border-radius:9px;padding:8px 10px">' +
-            '<div class="row between" style="margin-bottom:4px"><small style="color:var(--blue);font-weight:800">' + esc(t('ba_scan_log_title')) + '</small><span class="bd bd-ok" style="font-size:10px">CODE-128B · ISO QR</span></div>' +
-            '<div style="display:grid;gap:4px;font-size:11.5px">' +
-              scanLogs.map((lg) =>
-                '<div class="row between wrap" style="padding:3px 6px;background:var(--card);border-radius:5px;gap:4px 8px">' +
-                  '<span><code style="color:var(--accent)">' + esc(lg.at) + '</code> · <span class="bd ' + (lg.mode === 'EXIT' ? 'bd-mute' : 'bd-ok') + '" style="font-size:9.5px">' + esc(lg.mode) + '</span> <b>' + esc(lg.setId) + '</b> (' + esc(lg.wearer) + ')</span>' +
-                  '<span class="muted">📍 ' + esc(lg.loc) + ' · <b>' + esc(lg.bar) + ' bar</b></span>' +
-                '</div>'
-              ).join('') +
-            '</div>' +
+          '<div class="scba-preset-row">' +
+            '<small class="muted" style="width:100%"><b>' + esc(t('ba_quick_presets_lbl')) + '</b></small>' +
+            '<button type="button" class="chip scba-chip" data-quickscan="BA-01 | GRID-G3 | 300BAR | Capt. Tariq Al-Dosari">BA-01 · TK-2 · 300 bar</button>' +
+            '<button type="button" class="chip scba-chip" data-quickscan="BA-02 | GRID-D2 | 285BAR | FF. Fahad Al-Harbi">BA-02 · Train 1 · 285 bar</button>' +
+            '<button type="button" class="chip scba-chip" data-quickscan="BA-03 | GRID-I8 | 290BAR | Sgt. Omar Al-Zahrani">BA-03 · Jetty · 290 bar</button>' +
+            '<button type="button" class="chip scba-chip" data-quickscan="BA-04 | GRID-I2 | 275BAR | WO. Salem Al-Qahtani">BA-04 · Slug Catcher · 275 bar</button>' +
           '</div>' +
         '</div>' +
-        '<div id="baConBadgePreview" style="background:#07101d;padding:10px;border-radius:12px;border:1.5px solid var(--blue);max-width:560px;width:100%;justify-self:center">' +
-          generateBaLocationBadgeSvg(curRec) +
+        '<div class="scba-secondary-row">' +
+          '<button type="button" class="btn scba-btn scba-btn-sec" id="baConSeeMapBtn">' + esc(t('ba_see_map_btn')) + '</button>' +
+          '<button type="button" class="btn scba-btn scba-btn-sec" id="baConModalBtn">' + esc(t('ba_qr_loc_btn')) + '</button>' +
+          '<button type="button" class="btn scba-btn scba-btn-sec" id="baConBatchPrintBtn">' + esc(t('ba_batch_print_btn')) + '</button>' +
         '</div>' +
-      '</div>' +
-    '</section>';
+      '</section>' +
+
+      /* 2B. Structured Entry Form + Quick Pressure Presets + Primary Check-In CTA */
+      '<section class="card scba-card">' +
+        '<div class="scba-card-head">' +
+          '<div><h3>' + esc(ar ? 'بيانات تسجيل الدخول الميداني' : 'Field Entry & Cylinder Check-In') + '</h3>' +
+          '<p class="muted sm">' + esc(ar ? 'أدخل رقم الجهاز، الضغط، المدة، والموقع ثم أكد الدخول بلمسة واحدة' : 'Configure set ID, bar pressure, duration, and sector location') + '</p></div>' +
+          (can('ba') ? '<button type="button" class="btn scba-btn scba-btn-sec" data-act="baform">' + ico('plus') + esc(ar ? 'نموذج كامل' : 'Full Form') + '</button>' : '') +
+        '</div>' +
+        '<div class="scba-bar-presets" role="group" aria-label="' + esc(ar ? 'تعبئة سريعة للضغط' : 'Quick Pressure Presets') + '">' +
+          '<small class="muted" style="width:100%"><b>' + esc(ar ? 'تعبئة سريعة لضغط الأسطوانة (Bar):' : 'Quick Cylinder Pressure Fill (Bar):') + '</b></small>' +
+          [300, 280, 250, 200].map((bar) =>
+            '<button type="button" class="btn scba-btn ' + (Number(curRec.pressure) === bar ? 'scba-btn-ok' : 'scba-btn-sec') + '" data-barpreset="' + bar + '">' + bar + ' bar</button>'
+          ).join('') +
+        '</div>' +
+        '<div class="scba-form-grid">' +
+          '<div class="fl scba-span-2"><label for="baConPickWearer">' + esc(t('ba_pick_wearer')) + '</label>' +
+            '<select id="baConPickWearer" class="scba-input" style="font-weight:700">' +
+              activeList.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === selId ? ' selected' : '') + '>' + esc(x.setId + ' — ' + x.wearer + ' (' + (x.location || 'No Loc') + ')') + '</option>').join('') +
+              '<option value="__new__"' + (selId === '__new__' ? ' selected' : '') + '>' + esc(t('ba_new_entry_opt')) + '</option>' +
+            '</select></div>' +
+          '<div class="fl scba-span-2"><label for="baConLoc"><b style="color:var(--accent)">' + esc(t('ba_pick_place')) + '</b></label>' +
+            '<select id="baConLoc" class="scba-input" style="font-weight:700;border-color:var(--accent)">' + baPlaceOptionsHtml(curRec.location) + '</select></div>' +
+          '<div class="fl"><label for="baConSet">' + esc(t('ba_set')) + '</label><input id="baConSet" class="scba-input" value="' + esc(curRec.setId) + '"></div>' +
+          '<div class="fl"><label for="baConBar">' + esc(t('ba_pressure')) + ' (bar)</label><input id="baConBar" class="scba-input mono" type="number" inputmode="numeric" min="0" max="350" value="' + esc(curRec.pressure) + '"></div>' +
+          '<div class="fl"><label for="baConDur">' + esc(ar ? 'المدة المتوقعة (دقيقة)' : 'Expected Duration (min)') + '</label><input id="baConDur" class="scba-input mono" type="number" inputmode="numeric" min="5" max="120" value="' + esc(durMin) + '"></div>' +
+          '<div class="fl"><label for="baConTeam">' + esc(t('f_team')) + '</label><input id="baConTeam" class="scba-input" value="' + esc(curRec.team || 'Alpha-1') + '"></div>' +
+          '<div class="fl scba-span-2"><label for="baConWearer">' + esc(t('ba_wearer')) + '</label><input id="baConWearer" class="scba-input" value="' + esc(curRec.wearer) + '"></div>' +
+        '</div>' +
+        '<details class="scba-accordion" style="margin-top:12px">' +
+          '<summary>' + esc(ar ? 'معاينة بطاقة الباركود الذكية (Code-128B & QR)' : 'Smart Barcode Pass Preview (Code-128B & QR)') + '</summary>' +
+          '<div class="scba-acc-body">' +
+            '<div id="baConBadgePreview" class="scba-badge-wrap">' + generateBaLocationBadgeSvg(curRec) + '</div>' +
+          '</div>' +
+        '</details>' +
+        '<div class="scba-primary-cta-wrap">' +
+          '<button type="button" class="btn scba-btn scba-btn-pri scba-btn-cta" id="baConSaveBtn">' + esc(t('ba_checkin_loc_btn')) + '</button>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
   }
   A.views.ba = async (host) => {
+    const ar = isAr();
     const rows = baRows(), P = A.prefs, w = can('ba');
-    const anyAlarm = rows.some((x) => x.inside && x.warn.length);
+    const activeRows = rows.filter((x) => x.inside);
+    const exitedRows = rows.filter((x) => !x.inside);
+    const anyAlarm = activeRows.some((x) => x.warn.length);
     if (anyAlarm) playWhistleAlarm();
+
+    const curTab = ['live', 'scan', 'settings'].includes(A.S.sub_ba) ? A.S.sub_ba : 'live';
+
     A.S.parLastCheckedAt = A.S.parLastCheckedAt || Date.now();
     const parIntervalMin = Number(P.parInterval) || 15;
     const parElapsedSec = Math.floor((Date.now() - A.S.parLastCheckedAt) / 1000);
     const parRemainSec = Math.max(0, parIntervalMin * 60 - parElapsedSec);
-    const parOverdue = parRemainSec === 0 && rows.some((x) => x.inside);
+    const parOverdue = parRemainSec === 0 && activeRows.length > 0;
     const parClockStr = pad(Math.floor(parRemainSec / 60)) + ':' + pad(parRemainSec % 60);
+
+    const fmtRemainTime = (r) => {
+      if (!r.expectedExit) return '—';
+      const diffMin = Math.round((new Date(r.expectedExit).getTime() - Date.now()) / 60000);
+      if (diffMin < 0) return (ar ? 'متأخر ' : 'Overdue ') + Math.abs(diffMin) + (ar ? ' د' : 'm');
+      return diffMin + (ar ? ' دقيقة متبقية' : ' min left');
+    };
+
+    const renderWearerCard = ({ r, inside, warn, effP }) => {
+      const isCrit = r.mayday || warn.length > 0;
+      const isWarn = !isCrit && isFinite(effP) && effP <= Number(P.baLow || 60) + 45;
+      const cardTone = !inside ? 'scba-tone-mute' : isCrit ? 'scba-tone-crit' : isWarn ? 'scba-tone-warn' : 'scba-tone-ok';
+      return '<article class="scba-wearer-card ' + cardTone + (r.mayday ? ' is-mayday' : '') + '">' +
+        '<div class="scba-w-head">' +
+          '<div class="scba-w-id">' +
+            '<span class="scba-set-pill">' + esc(r.setId) + '</span>' +
+            '<div><b>' + esc(r.wearer) + '</b>' + demoTag(r) +
+              '<small class="muted">' + esc(r.team || '—') + (r.safety ? ' · ECO: ' + esc(r.safety) : '') + '</small>' +
+            '</div>' +
+          '</div>' +
+          '<div class="scba-w-badges">' +
+            badge('baStatus', inside ? 'inside' : 'exited') +
+            warn.map((x) => '<span class="bd bd-crit">▲ ' + esc(t('ba_w_' + x)) + '</span>').join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="scba-w-gauge">' + cylGaugeHtml(r, P.baLow, effP) + '</div>' +
+        '<div class="scba-w-meta">' +
+          '<div><span>' + esc(t('ba_entry')) + '</span><b class="mono">' + esc(fmtDate(r.entry, true)) + '</b></div>' +
+          '<div><span>' + esc(inside ? (ar ? 'الوقت المتبقي / الخروج المتوقع' : 'Remaining / Expected Exit') : t('ba_act')) + '</span><b class="mono' + (warn.includes('overdue') ? ' txt-crit' : '') + '">' + esc(inside ? fmtRemainTime(r) : fmtDate(r.actualExit, true)) + '</b></div>' +
+        '</div>' +
+        '<div class="fl scba-w-loc">' +
+          '<label>' + esc(t('ba_loc')) + '</label>' +
+          '<select class="scba-input" data-baloc="' + esc(r.id) + '">' + baPlaceOptionsHtml(r.location) + '</select>' +
+        '</div>' +
+        '<div class="scba-w-actions">' +
+          (w && inside ? '<button type="button" class="btn scba-btn scba-btn-danger scba-act-exit" data-act="baexit" data-id="' + esc(r.id) + '">' + esc(t('ba_record_exit')) + '</button>' : '') +
+          '<button type="button" class="btn scba-btn scba-btn-sec" data-act="bamap" data-id="' + esc(r.id) + '">' + ico('map') + esc(ar ? 'الخريطة' : 'Map') + '</button>' +
+          '<button type="button" class="btn scba-btn scba-btn-sec" data-act="babadge" data-id="' + esc(r.id) + '">1D/2D</button>' +
+          (w && inside ? '<button type="button" class="btn scba-btn scba-btn-sec" data-act="badrop" data-id="' + esc(r.id) + '">' + esc(t('ba_sim_drop')) + '</button>' : '') +
+          (w && inside ? (r.mayday
+            ? '<button type="button" class="btn scba-btn scba-btn-ok" data-act="baclearmayday" data-id="' + esc(r.id) + '">' + esc(t('ba_mayday_clear')) + '</button>'
+            : '<button type="button" class="btn scba-btn scba-btn-danger" data-act="bamayday" data-id="' + esc(r.id) + '">' + esc(t('ba_mayday_btn')) + '</button>') : '') +
+          (w && inside && warn.length ? '<button type="button" class="btn scba-btn scba-btn-danger" data-act="baevac" data-id="' + esc(r.id) + '">' + esc(t('ba_evac_team')) + '</button>' : '') +
+          (canDelete('ba') ? '<button type="button" class="btn scba-btn scba-btn-sec scba-btn-del" data-act="del" data-k="ba" data-id="' + esc(r.id) + '" aria-label="' + esc(t('delete')) + '">' + ico('trash') + '</button>' : '') +
+        '</div>' +
+      '</article>';
+    };
+
+    const scanLogs = getBaScanLog();
+
+    /* Tab 1: Live Monitor */
+    const liveHtml =
+      '<div class="scba-stack">' +
+        '<div class="scba-live-bar">' +
+          '<button type="button" class="btn scba-btn scba-btn-pri" data-sub="ba:scan">' + ico('plus') + esc(ar ? 'تسجيل دخول / مسح باركود' : 'Check-In / Scan') + '</button>' +
+          '<button type="button" class="btn scba-btn scba-btn-sec" data-act="bamapall">' + ico('map') + esc(t('ba_see_all_map')) + '</button>' +
+        '</div>' +
+        (activeRows.length
+          ? '<div class="scba-cards-grid">' + activeRows.map(renderWearerCard).join('') + '</div>'
+          : '<div class="card empty scba-empty">' + ico('ba', 'big') + '<p>' + esc(ar ? 'لا يوجد أفراد داخل منطقة الخطر حالياً' : 'No active SCBA wearers inside the hazard zone') + '</p>' +
+              '<button type="button" class="btn scba-btn scba-btn-pri" data-sub="ba:scan">' + ico('plus') + esc(ar ? 'بدء تسجيل دخول جديد' : 'Start Check-In') + '</button></div>') +
+        (exitedRows.length
+          ? '<details class="scba-accordion">' +
+              '<summary>' + esc(ar ? 'الأفراد الذين أنهوا الخروج بأمان (' + exitedRows.length + ')' : 'Completed / Exited Wearers (' + exitedRows.length + ')') + '</summary>' +
+              '<div class="scba-acc-body"><div class="scba-cards-grid">' + exitedRows.map(renderWearerCard).join('') + '</div></div>' +
+            '</details>'
+          : '') +
+      '</div>';
+
+    /* Tab 2: Check-In & Scan */
+    const scanHtml = renderBaLocationConsoleHtml(rows);
+
+    /* Tab 3: Settings & Logs */
+    const settingsHtml =
+      '<div class="scba-stack">' +
+        '<details class="scba-accordion" open>' +
+          '<summary>' + esc(t('ba_thresholds')) + '</summary>' +
+          '<div class="scba-acc-body">' +
+            '<div class="scba-btn-grid-2" style="margin-bottom:12px">' +
+              '<button type="button" class="btn scba-btn ' + (A.S.baLive ? 'scba-btn-ok' : 'scba-btn-sec') + '" data-act="balive" aria-pressed="' + (!!A.S.baLive) + '">' + esc(t('ba_live_sim')) + '</button>' +
+              '<button type="button" class="btn scba-btn scba-btn-danger" data-act="batestalarm">' + esc(t('ba_test_pass')) + '</button>' +
+              '<button type="button" class="btn scba-btn scba-btn-sec" data-act="bamute">' + esc(t(A.S.baMuted ? 'ba_mute' : 'ba_unmute')) + '</button>' +
+              '<button type="button" class="btn scba-btn scba-btn-sec" data-act="scbacalc">' + ico('calc') + esc(t('calc_scba')) + '</button>' +
+            '</div>' +
+            '<form id="baset" class="scba-form-grid">' +
+              '<div class="fl"><label>' + esc(t('ba_low')) + '</label><input class="scba-input mono" type="number" name="baLow" min="0" step="1" value="' + esc(P.baLow) + '"></div>' +
+              '<div class="fl"><label>' + esc(t('ba_grace')) + '</label><input class="scba-input mono" type="number" name="baGrace" min="0" step="1" value="' + esc(P.baGrace) + '"></div>' +
+              '<div class="fl scba-span-2"><button class="btn scba-btn scba-btn-pri" style="width:100%">' + esc(t('save')) + '</button></div>' +
+            '</form>' +
+            '<small class="muted" style="display:block;margin-top:8px">' + esc(t('ba_thr_note')) + '</small>' +
+          '</div>' +
+        '</details>' +
+        '<section class="card scba-card">' +
+          '<div class="scba-card-head">' +
+            '<h3>' + esc(t('ba_scan_log_title')) + ' (' + scanLogs.length + ')</h3>' +
+            '<span class="bd bd-ok">CODE-128B · ISO QR</span>' +
+          '</div>' +
+          (scanLogs.length
+            ? '<div class="scba-log-list">' +
+                scanLogs.map((lg) =>
+                  '<div class="scba-log-row">' +
+                    '<div class="scba-log-top">' +
+                      '<span class="bd ' + (lg.mode === 'EXIT' ? 'bd-crit' : 'bd-ok') + '">' + esc(lg.mode) + '</span>' +
+                      '<b>' + esc(lg.setId) + ' · ' + esc(lg.wearer) + '</b>' +
+                      '<code class="mono muted">' + esc(lg.at) + '</code>' +
+                    '</div>' +
+                    '<div class="scba-log-sub muted sm">' + esc(lg.loc) + ' · <b class="mono" style="color:var(--ink)">' + esc(lg.bar) + ' bar</b></div>' +
+                  '</div>'
+                ).join('') +
+              '</div>'
+            : '<p class="muted">' + esc(t('no_data')) + '</p>') +
+        '</section>' +
+        '<div class="bn warn" style="margin:0">' + esc(t('ba_disclaimer')) + '</div>' +
+      '</div>';
+
     host.innerHTML =
-      (anyAlarm ? '<div class="ba-alarm-banner"><b>' + esc(t('ba_alarm_banner')) + '</b><button type="button" class="btn sm" data-act="bamute">' + esc(t(A.S.baMuted ? 'ba_unmute' : 'ba_mute')) + '</button></div>' : '') +
-      '<div class="bn warn">' + esc(t('ba_disclaimer')) + '</div>' +
-      '<div class="par-strip' + (parOverdue ? ' overdue' : '') + '">' +
-        '<div class="row wrap" style="gap:10px">' +
-          '<b>' + esc(t('par_title')) + '</b>' +
-          '<span class="par-clock">' + (parOverdue ? esc(t('par_overdue')) : esc(t('par_next')) + ': ' + parClockStr) + '</span>' +
+      '<div class="scba-root">' +
+        /* 1. Sticky PAR Emergency Header */
+        '<div class="scba-par-sticky' + (parOverdue ? ' overdue' : '') + '">' +
+          '<div class="scba-par-info">' +
+            '<div class="scba-par-meta">' +
+              '<span class="scba-par-dot' + (parOverdue ? ' crit' : activeRows.length ? ' ok' : '') + '"></span>' +
+              '<b>' + esc(t('par_title')) + '</b>' +
+              '<span class="bd ' + (activeRows.length ? 'bd-ok' : 'bd-mute') + '">' + esc(ar ? 'نشط: ' + activeRows.length : 'Active: ' + activeRows.length) + '</span>' +
+            '</div>' +
+            '<div class="scba-par-clock mono">' + (parOverdue ? esc(t('par_overdue')) : parClockStr) + '</div>' +
+          '</div>' +
+          '<div class="scba-par-acts">' +
+            '<button type="button" class="btn scba-btn ' + (parOverdue ? 'scba-btn-danger' : 'scba-btn-ok') + ' scba-par-confirm" data-act="parconfirm">' + esc(t('par_confirm_btn')) + '</button>' +
+            '<button type="button" class="btn scba-btn scba-btn-sec scba-par-reset" data-act="parreset" aria-label="' + esc(t('par_reset_btn')) + '" title="' + esc(t('par_reset_btn')) + '">↻</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="row wrap">' +
-          '<button type="button" class="btn sm pri" data-act="parconfirm">' + esc(t('par_confirm_btn')) + '</button>' +
-          '<button type="button" class="btn sm" data-act="parreset">' + esc(t('par_reset_btn')) + '</button>' +
+        (anyAlarm ? '<div class="ba-alarm-banner" style="margin-top:10px"><b>' + esc(t('ba_alarm_banner')) + '</b><button type="button" class="btn scba-btn scba-btn-sec" data-act="bamute">' + esc(t(A.S.baMuted ? 'ba_unmute' : 'ba_mute')) + '</button></div>' : '') +
+
+        /* 2. 3-Tab Mobile-First Sub-Navigation */
+        '<nav class="scba-subtabs" role="tablist" aria-label="' + esc(t('n_ba')) + '">' +
+          '<button type="button" role="tab" class="scba-tab' + (curTab === 'live' ? ' on' : '') + '" aria-selected="' + (curTab === 'live') + '" data-sub="ba:live">' +
+            '<span>' + esc(ar ? 'المراقبة الحية' : 'Live Monitor') + '</span>' +
+            '<b class="scba-tab-cnt">' + activeRows.length + '</b>' +
+          '</button>' +
+          '<button type="button" role="tab" class="scba-tab' + (curTab === 'scan' ? ' on' : '') + '" aria-selected="' + (curTab === 'scan') + '" data-sub="ba:scan">' +
+            '<span>' + esc(ar ? 'الدخول والمسح' : 'Check-In & Scan') + '</span>' +
+          '</button>' +
+          '<button type="button" role="tab" class="scba-tab' + (curTab === 'settings' ? ' on' : '') + '" aria-selected="' + (curTab === 'settings') + '" data-sub="ba:settings">' +
+            '<span>' + esc(ar ? 'الإعدادات والسجل' : 'Settings & Logs') + '</span>' +
+          '</button>' +
+        '</nav>' +
+
+        /* 3. Active Tab Content */
+        '<div class="scba-panel">' +
+          (curTab === 'live' ? liveHtml : curTab === 'scan' ? scanHtml : settingsHtml) +
         '</div>' +
-      '</div>' +
-      '<section class="card"><div class="row between wrap"><h3>' + esc(t('ba_thresholds')) + '</h3><div class="row wrap">' +
-        '<button type="button" class="btn sm' + (A.S.baLive ? ' pri' : '') + '" data-act="balive" aria-pressed="' + (!!A.S.baLive) + '">' + esc(t('ba_live_sim')) + '</button>' +
-        '<button type="button" class="btn sm danger" data-act="batestalarm">' + esc(t('ba_test_pass')) + '</button>' +
-        '<button type="button" class="btn sm" data-act="bamute">' + esc(t(A.S.baMuted ? 'ba_mute' : 'ba_unmute')) + '</button>' +
-        '<button type="button" class="btn sm" data-act="scbacalc">' + ico('calc') + esc(t('calc_scba')) + '</button>' +
-      '</div></div><form id="baset" class="row wrap"><label>' + esc(t('ba_low')) + ' <input type="number" name="baLow" min="0" step="1" value="' + esc(P.baLow) + '"></label><label>' + esc(t('ba_grace')) + ' <input type="number" name="baGrace" min="0" step="1" value="' + esc(P.baGrace) + '"></label><button class="btn">' + esc(t('save')) + '</button></form><small class="muted">' + esc(t('ba_thr_note')) + '</small></section>' +
-      renderBaLocationConsoleHtml(rows) +
-      '<div class="toolbar"><button type="button" class="btn" data-act="bamapall">' + esc(t('ba_see_all_map')) + '</button><div class="grow"></div>' +
-        (w ? '<button class="btn pri" data-act="baform">' + ico('plus') + esc(t('ba_new')) + '</button>' : '') +
-      '</div>' +
-      (rows.length ? '<div class="tw"><table class="tbl"><thead><tr>' + ['ba_set', 'ba_wearer', 'ba_entry', 'ba_gauge', 'ba_loc', 'f_team', 'ba_safety', 'ba_exp', 'ba_act', 'status'].map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '<th></th></tr></thead><tbody>' + rows.map(({ r, inside, warn, effP }) => '<tr class="' + (r.mayday ? 'row-mayday ' : '') + (warn.length ? 'rowwarn' : '') + '"><td data-label="' + esc(t('ba_set')) + '"><b>' + esc(r.setId) + '</b>' + demoTag(r) + '</td><td data-label="' + esc(t('ba_wearer')) + '">' + esc(r.wearer) + '</td><td data-label="' + esc(t('ba_entry')) + '">' + esc(fmtDate(r.entry, true)) + '</td><td data-label="' + esc(t('ba_gauge')) + '">' + cylGaugeHtml(r, P.baLow, effP) + '</td><td data-label="' + esc(t('ba_loc')) + '"><select data-baloc="' + esc(r.id) + '" style="min-width:175px;max-width:225px;min-height:30px;padding:3px 6px;font-size:11.5px">' + baPlaceOptionsHtml(r.location) + '</select></td><td data-label="' + esc(t('f_team')) + '">' + esc(r.team || '—') + '</td><td data-label="' + esc(t('ba_safety')) + '">' + esc(r.safety || '—') + '</td><td data-label="' + esc(t('ba_exp')) + '">' + esc(fmtDate(r.expectedExit, true)) + '</td><td data-label="' + esc(t('ba_act')) + '">' + esc(fmtDate(r.actualExit, true)) + '</td><td data-label="' + esc(t('status')) + '">' + badge('baStatus', inside ? 'inside' : 'exited') + warn.map((x) => ' <span class="bd bd-crit"><i>▲</i>' + esc(t('ba_w_' + x)) + '</span>').join('') + '</td><td class="ra">' +
-        '<button type="button" class="btn sm" data-act="babadge" data-id="' + esc(r.id) + '" title="' + esc(t('ba_qr_loc_btn')) + '">🪪 1D/2D</button> ' +
-        '<button type="button" class="btn sm pri" data-act="bamap" data-id="' + esc(r.id) + '" title="' + esc(t('ba_see_map_btn')) + '">🗺️</button> ' +
-        (w && inside ? '<button class="btn sm" data-act="badrop" data-id="' + esc(r.id) + '">' + esc(t('ba_sim_drop')) + '</button> ' : '') +
-        (w && inside ? (r.mayday ? '<button class="btn sm" data-act="baclearmayday" data-id="' + esc(r.id) + '">' + esc(t('ba_mayday_clear')) + '</button> ' : '<button class="btn sm danger" data-act="bamayday" data-id="' + esc(r.id) + '">' + esc(t('ba_mayday_btn')) + '</button> ') : '') +
-        (w && inside && warn.length ? '<button class="btn sm danger" data-act="baevac" data-id="' + esc(r.id) + '">' + esc(t('ba_evac_team')) + '</button> ' : '') +
-        (w && inside ? '<button class="btn sm" data-act="baexit" data-id="' + esc(r.id) + '">' + esc(t('ba_record_exit')) + '</button>' : '') +
-        (canDelete('ba') ? '<button class="iconbtn dng" data-act="del" data-k="ba" data-id="' + esc(r.id) + '" aria-label="' + esc(t('delete')) + '">' + ico('trash') + '</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">' + ico('ba', 'big') + '<p>' + esc(t('empty_module')) + '</p></div>');
-    $('#baset').onsubmit = async (e) => { e.preventDefault(); if (!can('ba')) return deny(); const fd = new FormData(e.target); const lo = Number(fd.get('baLow')), gr = Number(fd.get('baGrace')); if (!(lo >= 0) || !(gr >= 0)) return toast(t('err_number', { f: t('ba_thresholds') }), 'bad'); P.baLow = lo; P.baGrace = gr; await savePrefs(); toast(t('saved'), 'ok'); render(); };
+      '</div>';
+
+    /* Event bindings (preserved 100% — guarded per active sub-tab) */
+    const baseForm = $('#baset');
+    if (baseForm) {
+      baseForm.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!can('ba')) return deny();
+        const fd = new FormData(e.target);
+        const lo = Number(fd.get('baLow')), gr = Number(fd.get('baGrace'));
+        if (!(lo >= 0) || !(gr >= 0)) return toast(t('err_number', { f: t('ba_thresholds') }), 'bad');
+        P.baLow = lo; P.baGrace = gr;
+        await savePrefs();
+        toast(t('saved'), 'ok');
+        render();
+      };
+    }
+
     const getConDraft = () => ({
       id: $('#baConPickWearer') ? $('#baConPickWearer').value : '__new__',
       setId: ($('#baConSet') && $('#baConSet').value.trim()) || 'BA-01',
       wearer: ($('#baConWearer') && $('#baConWearer').value.trim()) || 'Firefighter',
       pressure: Math.max(0, Math.min(350, Number($('#baConBar') && $('#baConBar').value) || 300)),
+      duration: Math.max(5, Math.min(120, Number($('#baConDur') && $('#baConDur').value) || 30)),
       team: ($('#baConTeam') && $('#baConTeam').value.trim()) || 'Alpha-1',
       location: ($('#baConLoc') && $('#baConLoc').value) || BA_MAP_PLACES[1].id
     });
     const updateConPreview = () => {
       const d = getConDraft();
-      A.S.baDraftSet = d.setId; A.S.baDraftWearer = d.wearer; A.S.baDraftBar = d.pressure; A.S.baDraftTeam = d.team; A.S.baDraftLoc = d.location;
+      A.S.baDraftSet = d.setId; A.S.baDraftWearer = d.wearer; A.S.baDraftBar = d.pressure; A.S.baDraftDur = d.duration; A.S.baDraftTeam = d.team; A.S.baDraftLoc = d.location;
       const pv = $('#baConBadgePreview');
       if (pv) pv.innerHTML = generateBaLocationBadgeSvg(d);
     };
     if ($('#baConPickWearer')) $('#baConPickWearer').onchange = (e) => { A.S.baConsoleId = e.target.value; render(); };
-    ['baConLoc', 'baConSet', 'baConBar', 'baConWearer', 'baConTeam'].forEach((id) => {
+    ['baConLoc', 'baConSet', 'baConBar', 'baConDur', 'baConWearer', 'baConTeam'].forEach((id) => {
       const el = $('#' + id); if (el) { el.oninput = updateConPreview; el.onchange = updateConPreview; }
+    });
+    host.querySelectorAll('[data-barpreset]').forEach((b) => {
+      b.onclick = () => {
+        const val = Number(b.dataset.barpreset) || 300;
+        if ($('#baConBar')) $('#baConBar').value = String(val);
+        A.S.baDraftBar = val;
+        host.querySelectorAll('[data-barpreset]').forEach((x) => {
+          x.classList.toggle('scba-btn-ok', x === b);
+          x.classList.toggle('scba-btn-sec', x !== b);
+        });
+        updateConPreview();
+      };
     });
     const saveConRecord = async () => {
       const d = getConDraft();
       let recObj = d.id !== '__new__' ? await DB.get('ba', d.id) : (A.cache.ba || []).find((x) => !x.actualExit && x.setId === d.setId);
-      const expDef = new Date(Date.now() + 30 * 60000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const expDef = new Date(Date.now() + (d.duration || 30) * 60000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
       if (recObj) {
-        Object.assign(recObj, { setId: d.setId, wearer: d.wearer, pressure: d.pressure, team: d.team, location: d.location, actualExit: '' });
+        Object.assign(recObj, { setId: d.setId, wearer: d.wearer, pressure: d.pressure, team: d.team, location: d.location, expectedExit: expDef, actualExit: '' });
         recObj = await DB.put('ba', recObj, { force: true });
       } else {
         recObj = await DB.put('ba', { setId: d.setId, wearer: d.wearer, entry: nowLocal(), pressure: d.pressure, location: d.location, team: d.team, safety: 'ECO Officer', expectedExit: expDef });
@@ -1786,6 +1953,7 @@
       pushBaScanLog({ at: nowTime, mode: 'CHECK-IN', setId: recObj.setId, wearer: recObj.wearer, bar: recObj.pressure, loc: recObj.location });
       await logAct('ba-location-barcode', recObj.setId + ' (' + recObj.wearer + ') @ ' + recObj.location);
       toast(t('saved'), 'ok');
+      A.S.sub_ba = 'live';
       await refresh();
       return recObj;
     };
@@ -1837,6 +2005,7 @@
           await logAct('ba-barcode-exit', activeMatch.setId + ' ' + activeMatch.wearer);
           playSound('qr', true);
           toast(t('ba_exit_scan_toast', { s: activeMatch.setId, n: activeMatch.wearer, loc: activeMatch.location }), 'ok');
+          A.S.sub_ba = 'live';
           await refresh();
           return;
         }
