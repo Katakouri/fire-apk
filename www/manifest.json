@@ -1,15 +1,44 @@
 {
-  "name": "Fire Rescue Mobile Command Center V5",
-  "short_name": "FRMCC V5",
-  "description": "Offline-first bilingual fire rescue command and readiness platform",
+  "id": "./index.html",
+  "name": "Fire Rescue Mobile Command Center V5.6",
+  "short_name": "Fire Rescue V5",
+  "description": "100% Offline-first bilingual (AR/EN) industrial fire rescue command, 4-shift rotation, 12-layer CAD map & SCBA barcode platform.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0b1626",
-  "theme_color": "#0b1626",
+  "background_color": "#07101d",
+  "theme_color": "#07101d",
   "lang": "ar",
   "dir": "auto",
+  "categories": ["utilities", "productivity", "navigation"],
+  "shortcuts": [
+    {
+      "name": "Shifts & Daily Routine",
+      "short_name": "4-Shifts",
+      "url": "./index.html#/shifts",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Facility CAD Map",
+      "short_name": "Map",
+      "url": "./index.html#/map",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "SCBA Barcode Studio",
+      "short_name": "SCBA",
+      "url": "./index.html#/ba",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Work Permits (PTW)",
+      "short_name": "PTW",
+      "url": "./index.html#/ptw",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
   "icons": [
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

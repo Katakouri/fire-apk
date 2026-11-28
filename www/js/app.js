@@ -1612,7 +1612,7 @@
           '<button type="button" class="chip sm" data-quickscan="BA-04 | GRID-I2 | 275BAR | WO. Salem Al-Qahtani">⚡ BA-04 · Slug Catcher (Grid I2 · 275 bar)</button>' +
         '</div>' +
       '</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-top:12px;align-items:start">' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px;align-items:start">' +
         '<div>' +
           '<div class="fgrid" style="grid-template-columns:1fr 1fr;gap:8px">' +
             '<div class="fl" style="grid-column:1/-1"><label>' + esc(t('ba_pick_wearer')) + '</label>' +

@@ -614,7 +614,7 @@
           '</div>' +
         '</div>' +
         /* 4-Shift Status Strip Today */
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:12px">' +
           SHIFTS.map((sh) => {
             const st = info.allStatuses[sh];
             const isAct = sh === info.activeShift;
@@ -632,7 +632,7 @@
       '</section>' +
 
       /* 2. NEW: 4-Shift Readiness & Performance Scorecard + Dual-Commander Digital Signature Pad (2-Column Grid) */
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px;margin-bottom:14px">' +
+      '<div class="sh-grid-2" style="margin-bottom:14px">' +
         /* 2A. 4-Shift Readiness & Performance Scorecard */
         '<section class="card" style="margin:0">' +
           '<div class="row between wrap">' +
@@ -659,7 +659,7 @@
             '<div><h3>' + esc(t('sh_sig_title')) + '</h3><p class="muted sm">' + esc(t('sh_sig_sub')) + '</p></div>' +
             '<span class="bd bd-ok">' + esc(t('sh_sig_verified_badge')) + '</span>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">' +
+          '<div class="sh-sig-grid" style="margin-top:8px">' +
             '<div style="background:var(--navy);padding:8px 10px;border-radius:9px;border:1px solid ' + activeCol + '">' +
               '<div class="row between"><small style="color:' + activeCol + ';font-weight:700">' + esc(t('sh_sig_out_lbl')) + ' (' + info.activeShift + ')</small><button type="button" class="btn sm" data-clearsig="shSigOutCanvas" style="min-height:22px;padding:1px 6px;font-size:10.5px">' + esc(t('sh_sig_clear')) + '</button></div>' +
               '<canvas id="shSigOutCanvas" width="320" height="84" style="width:100%;height:74px;background:#07111f;border-radius:6px;margin-top:4px;cursor:crosshair;touch-action:none"></canvas>' +
@@ -707,7 +707,7 @@
       '</section>' +
 
       /* 4. NEW: Muster Point Evacuation Headcount Tracker + NFPA 25 Firewater Impairment Register (2-Column Grid) */
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px;margin-top:14px">' +
+      '<div class="sh-grid-2" style="margin-top:14px">' +
         /* 4A. Muster Point Evacuation & Personnel Headcount Tracker */
         '<section class="card" style="margin:0">' +
           '<div class="row between wrap">' +
@@ -794,7 +794,7 @@
       /* 7. 4-Shift Commander & Crew Roster Configuration */
       '<section class="card">' +
         '<h3>' + esc(t('sh_crew_title')) + '</h3>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px">' +
           SHIFTS.map((sh) => {
             const r = rosters[sh] || DEFAULT_SHIFT_ROSTERS[sh];
             const col = SHIFT_COLORS[sh];
