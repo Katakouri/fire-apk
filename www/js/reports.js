@@ -208,10 +208,9 @@
     const q = (v) => { const s = String(v == null ? '' : v); const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s; return '"' + safe.replace(/"/g, '""') + '"'; };
     return '\ufeff' + sections.map((s) => [q(s.title)].concat([s.cols.map(q).join(',')], s.rows.map((r) => r.map(q).join(','))).join('\r\n')).join('\r\n\r\n');
   }
-  function printHtml(html) {
-    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0';
-    document.body.appendChild(f); f.srcdoc = html;
-    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { A.toast(t('print_fail'), 'bad'); } setTimeout(() => f.remove(), 60000); };
+  function printHtml(html, title) {
+    if (A.printHtml) return A.printHtml(html, title || 'Fire Rescue Report');
+    try { window.print(); } catch (e) { A.toast(t('print_fail'), 'bad'); }
   }
 
   async function generate(o) {
@@ -241,7 +240,7 @@
       if (!dd || !Array.isArray(dd.sections)) return;
       const fn = (ext) => 'report-' + dd.type + '-' + A.today() + '.' + ext;
       switch (b.dataset.r) {
-        case 'print': case 'pdf': printHtml(dd.html); break;
+        case 'print': case 'pdf': printHtml(dd.html, dd.title); break;
         case 'csv': A.download(fn('csv'), toCsv(dd.sections), 'text/csv;charset=utf-8'); break;
         case 'xls': A.download(fn('xls'), '\ufeff' + toExcel(dd.title, dd.lang, dd.sections), 'application/vnd.ms-excel;charset=utf-8'); break;
         case 'json': A.download(fn('json'), JSON.stringify({ title: dd.title, type: dd.type, lang: dd.lang, generated: new Date(dd.at).toISOString(), sections: dd.sections }, null, 1), 'application/json'); break;

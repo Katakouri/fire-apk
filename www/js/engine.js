@@ -2537,7 +2537,21 @@
         openPfpEditorModal(a.dataset.name || lastTapName || 'UNIT', lastTapPt, '');
         break;
       }
-      case 'pfpprint': window.print(); break;
+      case 'pfpprint': {
+        const pfpNode = $('#pfpDrawer') || $('#mapInfo');
+        if (pfpNode && A.printHtml) {
+          const dir = A.prefs && A.prefs.lang === 'ar' ? 'rtl' : 'ltr';
+          const pTitle = 'Pre-Fire Plan — ' + (lastTapName || 'Khor Samar LNG Terminal');
+          const pHtml = '<!doctype html><html dir="' + dir + '"><head><meta charset="utf-8"><title>' + esc(pTitle) + '</title>' +
+            '<style>body{font:13px/1.55 "Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:14mm;background:#fff}h3,h4{color:#0f172a;margin:0 0 8px}.pfp-sheet{border:1px solid #94a3b8;border-inline-start:4px solid #ea580c;padding:12px;border-radius:8px;background:#fff}.pfp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pfp-grid>div{border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#f8fafc}.pfp-grid span{display:block;font-size:11px;color:#475569;font-weight:700}.pfp-grid b{display:block;font-size:12.5px;color:#0f172a;margin-top:2px}button,.btn,.iconbtn{display:none!important}</style></head><body>' +
+            '<h2 style="border-bottom:3px solid #ea580c;padding-bottom:6px;margin:0 0 12px">' + esc(pTitle) + '</h2>' +
+            pfpNode.innerHTML + '</body></html>';
+          A.printHtml(pHtml, pTitle);
+        } else {
+          window.print();
+        }
+        break;
+      }
       case 'mapfs': { const h = $('#engineHost'); if (h.requestFullscreen) h.requestFullscreen().catch(() => A.toast(t('fs_fail'), 'bad')); else A.toast(t('fs_fail'), 'bad'); break; }
       case 'maphud': { const cur = A.S.mapHudOpen !== undefined ? A.S.mapHudOpen : (window.innerHeight >= 860); A.S.mapHudOpen = !cur; A.render(); break; }
       case 'mapbuilder': { if (A.toggleMapBuilder) A.toggleMapBuilder(); break; }

@@ -402,7 +402,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.82}
 .kpi:hover{box-shadow:var(--sh),0 8px 20px rgba(0,0,0,.12)}
 .kpis+.grid2>.card:first-child{border-top:2px solid color-mix(in srgb,var(--orange) 55%,var(--line))}
 .kpis+.grid2>.card:nth-child(2){border-top:2px solid color-mix(in srgb,var(--blue) 55%,var(--line))}
-@media print{#side,#top,#tbar,#bnav,#more,#banner,.toolbar,.tabs,#engineHost,#splitPane{display:none!important}#app{display:block}#main{padding:0}body{background:#fff;color:#000}}
+#frmccPrintSheet{display:none}
+@media print{#side,#top,#tbar,#bnav,#more,#banner,.toolbar,.tabs,#engineHost,#splitPane,#proFabWrap,#proFabScrim,#mobStatusStrip,#execTourHud{display:none!important}#app{display:block}#main{padding:0}body{background:#fff;color:#000}body.frmcc-printing>*:not(#frmccPrintSheet){display:none!important}body.frmcc-printing #frmccPrintSheet{display:block!important;position:static!important;width:100%!important;padding:0;margin:0;background:#fff!important;color:#111!important}}
 @media(max-width:760px){
   .st{max-width:145px;padding:4px 7px}.st-detail{max-width:105px}
   .map-incident-strip{align-items:flex-start;flex-direction:column;gap:6px}

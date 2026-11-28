@@ -341,7 +341,7 @@
 
     $('#top').innerHTML =
       '<div class="top-start">' +
-        '<button class="iconbtn onlymob" data-act="more" aria-label="' + esc(t('more')) + '">' + ico('menu') + '</button>' +
+        '<button class="iconbtn onlymob" data-act="search" aria-label="' + esc(t('search')) + '">' + ico('search') + '</button>' +
         '<div class="ttl"><h1>' + esc(t('n_' + v)) + '</h1></div>' +
         '<div class="tclock tclock-badge' + (act.length ? ' mission-live' : '') + '"><span>' + esc(t('tele_elapsed')) + '</span><b id="tcElapsed">' + esc(t('tele_no_inc')) + '</b></div>' +
       '</div>' +
@@ -563,7 +563,58 @@
     const b = new Blob([text], { type: type || 'text/plain;charset=utf-8' }), u = URL.createObjectURL(b), a = document.createElement('a');
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
   }
-  A.toCSV = toCSV; A.download = download;
+  function printHtml(html, title) {
+    const jobTitle = String(title || 'Fire Rescue Command V5').trim();
+    const docHtml = String(html || '');
+    if (!docHtml) return toast(t('print_fail'), 'bad');
+    if (window.AndroidPrint && typeof window.AndroidPrint.printHtml === 'function') {
+      try { window.AndroidPrint.printHtml(docHtml, jobTitle); return; } catch (e) { /* fallback */ }
+    }
+    try {
+      const old = document.getElementById('frmccPrintSheet');
+      if (old) old.remove();
+      const parsed = new DOMParser().parseFromString(docHtml, 'text/html');
+      const dir = (parsed.documentElement && parsed.documentElement.getAttribute('dir')) || document.documentElement.dir || 'rtl';
+      const sheet = document.createElement('div');
+      sheet.id = 'frmccPrintSheet';
+      sheet.setAttribute('dir', dir);
+      const styles = Array.from(parsed.querySelectorAll('style')).map((s) => s.textContent || '').join('\n');
+      if (styles) {
+        const stEl = document.createElement('style');
+        stEl.textContent = '@media print { #frmccPrintSheet { background:#fff !important; color:#111 !important; }\n' + styles + '\n}';
+        sheet.appendChild(stEl);
+      }
+      const bodyWrap = document.createElement('div');
+      bodyWrap.className = 'frmcc-print-body';
+      bodyWrap.innerHTML = parsed.body ? parsed.body.innerHTML : docHtml;
+      sheet.appendChild(bodyWrap);
+      document.body.appendChild(sheet);
+      document.body.classList.add('frmcc-printing');
+      const prevTitle = document.title;
+      if (jobTitle) document.title = jobTitle;
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        document.title = prevTitle;
+        document.body.classList.remove('frmcc-printing');
+        const el = document.getElementById('frmccPrintSheet');
+        if (el) el.remove();
+      };
+      window.addEventListener('afterprint', cleanup, { once: true });
+      setTimeout(cleanup, 60000);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        try { window.print(); } catch (err) {
+          cleanup();
+          download(jobTitle.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.html', docHtml, 'text/html;charset=utf-8');
+          toast(t('print_fail'), 'bad');
+        }
+      }));
+    } catch (e) { toast(t('print_fail'), 'bad'); }
+  }
+  const printBadgeDoc = printHtml;
+  const isNativeApk = () => !!(window.AndroidPrint || (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()));
+  A.toCSV = toCSV; A.download = download; A.printHtml = printHtml; A.isNativeApk = isNativeApk;
   function plain(mod, f, r) {
     const v = r[f.k];
     if (f.type === 'enum') return v ? t('e_' + f.en + '_' + v) : '';
@@ -905,6 +956,7 @@
       '<button class="btn' + (A.S.wallboard ? ' pri' : '') + '" data-act="wallboard">' + esc(t(A.S.wallboard ? 'wb_exit' : 'wb_btn')) + '</button>' +
       '<button class="btn" data-act="handover">' + esc(t('handover_btn')) + '</button>' +
       '<button class="btn" data-act="supbrief">' + esc(t('sup_brief_btn')) + '</button>' +
+      (!isNativeApk() ? '<a class="btn" href="https://github.com/Katakouri/fire-apk/raw/main/Fire_Rescue_Command_Center_V5.apk" download="Fire_Rescue_Command_Center_V5.apk" target="_blank" rel="noopener noreferrer">' + ico('dl') + esc(isAr() ? 'تطبيق الأندرويد (APK)' : 'Android APK') + '</a>' : '') +
       (!demoCount ? '<button class="btn" data-act="demo">' + esc(t('load_demo')) + '</button>' : '') + '</div></section>' +
       wbHtml +
       (!total ? '<div class="card info-card"><h3>' + esc(t('empty_title')) + '</h3><p>' + esc(t('empty_text')) + '</p><div class="row"><button class="btn pri" data-act="demo">' + esc(t('load_demo')) + '</button><a class="btn" href="#/settings">' + esc(t('n_settings')) + '</a></div></div>' : '') +
@@ -1448,11 +1500,7 @@
       '<h2>📍 Rapid Facility Sector Check-In Barcodes (Scan Sector to Assign/Relocate Active BA Team)</h2>' +
       '<div class="sgrid">' + sectorCardsHtml + '</div>' +
       '</body></html>';
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0';
-    document.body.appendChild(f);
-    f.srcdoc = html;
-    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+    printHtml(html, t('ba_sheet_title'));
   }
 
   /* Optical Camera / Quick-Preset Scanner Modal HUD */
@@ -1564,11 +1612,8 @@
     if (dlBtn) dlBtn.onclick = () => download('BA-Location-Barcode-' + (r.setId || 'BA') + '.svg', generateBaLocationBadgeSvg(r), 'image/svg+xml;charset=utf-8');
     const prBtn = $('#baQrPrintBtn');
     if (prBtn) prBtn.onclick = () => {
-      const f = document.createElement('iframe');
-      f.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0';
-      document.body.appendChild(f);
-      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><title>BA Barcode ' + esc(r.setId) + '</title><style>body{margin:15mm;display:flex;justify-content:center;align-items:center;background:#fff;font-family:sans-serif}</style></head><body><div style="width:165mm;max-width:100%">' + generateBaLocationBadgeSvg(r) + '</div></body></html>';
-      f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 60000); };
+      const bHtml = '<!doctype html><html><head><meta charset="utf-8"><title>BA Barcode ' + esc(r.setId) + '</title><style>body{margin:15mm;display:flex;justify-content:center;align-items:center;background:#fff;font-family:sans-serif}</style></head><body><div style="width:165mm;max-width:100%">' + generateBaLocationBadgeSvg(r) + '</div></body></html>';
+      printHtml(bHtml, 'BA Barcode ' + (r.setId || 'SCBA'));
     };
   }
   A.openBaLocationQrModal = openBaLocationQrModal;
@@ -2376,7 +2421,7 @@
         '<div class="row wrap"><input id="s_su" type="url" placeholder="https://" value="' + esc(P.syncUrl) + '" class="grow" aria-label="' + esc(t('sync_url')) + '"><input id="s_st" type="password" placeholder="' + esc(t('sync_token')) + '" value="' + esc(P.syncToken || '') + '" style="max-width:240px" aria-label="' + esc(t('sync_token')) + '"><button class="btn" data-act="savesync">' + esc(t('save')) + '</button><button class="btn pri" data-act="syncnow">' + esc(t('sync_now')) + '</button><button class="btn" data-act="syncpull">' + esc(t('sync_pull_btn')) + '</button><button class="btn" data-act="syncpkt">📡 ' + esc(t('pkt_title')) + '</button></div></section>' +
         '<section class="card"><h3>' + esc(t('conflicts')) + '</h3>' + ((A.cache.conflicts || []).length ? '<ul class="alist">' + A.cache.conflicts.map((c) => '<li><b>' + esc(c.store) + '</b> ' + esc(c.local.no || c.local.name || c.local.title || c.local.eqId || c.rid) + ' <button class="btn sm" data-act="cres" data-id="' + esc(c.id) + '" data-w="local">' + esc(t('keep_local')) + '</button> <button class="btn sm" data-act="cres" data-id="' + esc(c.id) + '" data-w="incoming">' + esc(t('take_incoming')) + '</button></li>').join('') + '</ul>' : '<p class="muted">' + esc(t('no_conflicts')) + '</p>') + '</section>',
       activity: '<section class="card"><h3>' + esc(t('s_activity')) + '</h3><div class="row wrap" style="margin-bottom:10px"><button type="button" class="btn sm pri" data-act="verifyaudit">' + esc(t('audit_verify_btn')) + '</button></div>' + (logs.length ? '<div class="tw"><table class="tbl"><thead><tr><th>' + esc(t('time')) + '</th><th>' + esc(t('role')) + '</th><th>' + esc(t('action')) + '</th><th>' + esc(t('detail')) + '</th></tr></thead><tbody>' + logs.map((l) => '<tr><td data-label="' + esc(t('time')) + '">' + esc(fmtDate(l.at, true)) + '</td><td data-label="' + esc(t('role')) + '">' + esc(l.who) + '</td><td data-label="' + esc(t('action')) + '">' + esc(l.action) + '</td><td data-label="' + esc(t('detail')) + '">' + esc(String(l.detail).slice(0, 140)) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted">' + esc(t('no_data')) + '</p>') + '<small class="muted">' + esc(t('activity_note')) + '</small></section>',
-      about: '<section class="card"><h3>' + esc(t('s_about')) + '</h3><dl class="dl"><div><dt>' + esc(t('version')) + '</dt><dd>' + VERSION + '</dd></div><div><dt>' + esc(t('offline_status')) + '</dt><dd>' + esc(navigator.onLine ? t('st_online') : t('st_offline')) + '</dd></div><div><dt>Service worker</dt><dd>' + esc(sw) + '</dd></div><div><dt>' + esc(t('storage')) + '</dt><dd>' + (est ? esc((est.usage / 1048576).toFixed(2) + ' MB / ' + (est.quota / 1048576).toFixed(0) + ' MB') : '—') + '</dd></div><div><dt>' + esc(t('secure_ctx')) + '</dt><dd>' + esc(window.isSecureContext ? t('yes') : t('no')) + '</dd></div></dl><div class="row wrap"><button class="btn" data-act="install" id="installbtn">' + esc(t('install_app')) + '</button><button class="btn" data-act="checkupdate">' + esc(t('check_update')) + '</button></div></section>' +
+      about: '<section class="card"><h3>' + esc(t('s_about')) + '</h3><dl class="dl"><div><dt>' + esc(t('version')) + '</dt><dd>' + VERSION + '</dd></div><div><dt>' + esc(t('offline_status')) + '</dt><dd>' + esc(navigator.onLine ? t('st_online') : t('st_offline')) + '</dd></div><div><dt>Service worker</dt><dd>' + esc(sw) + '</dd></div><div><dt>' + esc(t('storage')) + '</dt><dd>' + (est ? esc((est.usage / 1048576).toFixed(2) + ' MB / ' + (est.quota / 1048576).toFixed(0) + ' MB') : '—') + '</dd></div><div><dt>' + esc(t('secure_ctx')) + '</dt><dd>' + esc(window.isSecureContext ? t('yes') : t('no')) + '</dd></div></dl><div class="row wrap"><button class="btn" data-act="install" id="installbtn">' + esc(t('install_app')) + '</button>' + (!isNativeApk() ? '<a class="btn pri" href="https://github.com/Katakouri/fire-apk/raw/main/Fire_Rescue_Command_Center_V5.apk" download="Fire_Rescue_Command_Center_V5.apk" target="_blank" rel="noopener noreferrer">' + ico('dl') + esc(isAr() ? 'تحميل تطبيق الأندرويد (APK V5.7)' : 'Download Android APK (V5.7)') + '</a>' : '') + '<button class="btn" data-act="checkupdate">' + esc(t('check_update')) + '</button></div></section>' +
         '<section class="card"><h3>' + esc(t('s_help')) + '</h3><p>' + esc(t('help_1')) + '</p><p>' + esc(t('help_2')) + '</p><div class="bn warn">' + esc(t('disclaimer_full')) + '</div></section>'
     };
     host.innerHTML = '<div class="tabs" role="tablist">' + ['general', 'data', 'sync', 'activity', 'about'].map((x) => '<button role="tab" aria-selected="' + (cur === x) + '" data-sub="settings:' + x + '">' + esc(t('tab_s_' + x)) + '</button>').join('') + '</div>' + panels[cur];
@@ -2563,7 +2608,15 @@
       'wide'
     );
     const pb = $('#demoPrintBtn');
-    if (pb) pb.onclick = () => window.print();
+    if (pb) pb.onclick = () => {
+      const dir = ar ? 'rtl' : 'ltr';
+      const gHtml = '<!doctype html><html dir="' + dir + '"><head><meta charset="utf-8"><title>' + esc(t('demo_guide_title')) + '</title>' +
+        '<style>body{font:13px/1.55 "Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:14mm;background:#fff}h1{font-size:19px;border-bottom:3px solid #ea580c;padding-bottom:6px;margin:0 0 12px}.step{border:1px solid #cbd5e1;border-inline-start:4px solid #ea580c;border-radius:8px;padding:10px 12px;margin-bottom:10px;page-break-inside:avoid}.bdg{display:inline-block;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:11px;padding:2px 8px;border-radius:99px;margin-bottom:4px}h3{margin:2px 0 4px;font-size:14.5px}p{margin:0 0 6px;color:#334155}.how{background:#f8fafc;border:1px solid #cbd5e1;padding:6px 10px;border-radius:6px;font-size:12px}</style></head><body>' +
+        '<h1>' + esc(t('demo_guide_title')) + '</h1>' +
+        DEMO_GUIDE_STEPS.map((s) => '<div class="step"><span class="bdg">' + esc(s.badge) + '</span><h3>' + esc(ar ? s.arTitle : s.enTitle) + '</h3><p>' + esc(ar ? s.arDesc : s.enDesc) + '</p><div class="how"><b>' + (ar ? 'كيفية التنفيذ:' : 'How to Demo:') + '</b> ' + esc(ar ? s.arHow : s.enHow) + '</div></div>').join('') +
+        '</body></html>';
+      printHtml(gHtml, t('demo_guide_title'));
+    };
     m.onclick = async (ev) => {
       if (ev.target.closest('[data-x=c]')) { closeModal(); return; }
       const sb = ev.target.closest('[data-demostep]');

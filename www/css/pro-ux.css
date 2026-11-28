@@ -417,4 +417,174 @@ input, textarea, select, code, pre, .repbox {
     word-break: break-word !important;
     line-height: 1.3;
   }
+
+  /* ==========================================================================
+     UI/UX Pro Max — APK Tactical Buttons, FAB Speed-Dial & Hold-to-Trigger
+     ========================================================================== */
+  #proFabScrim {
+    position: fixed;
+    inset: 0;
+    z-index: 68;
+    background: rgba(4, 9, 18, 0.58);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms var(--pro-ease);
+  }
+  #proFabScrim.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #proFabWrap {
+    position: fixed;
+    bottom: calc(var(--pro-nav-h) + 18px + env(safe-area-inset-bottom));
+    inset-inline-end: 16px;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  #proFabMenu {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 160ms var(--pro-ease), transform 180ms var(--pro-ease);
+  }
+  #proFabWrap.open #proFabMenu {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .pro-fab-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--line-hi);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    pointer-events: auto;
+    white-space: nowrap;
+  }
+  .pro-fab-item svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pro-fab-item.fab-crit {
+    border-color: var(--red);
+    background: color-mix(in srgb, var(--red) 18%, var(--card));
+    color: var(--ink);
+  }
+  .pro-fab-item.fab-info {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 16%, var(--card));
+  }
+  .pro-fab-item.fab-warn {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, var(--card));
+  }
+  .pro-fab-item:active {
+    opacity: 0.88;
+  }
+  #proFabBtn {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    background: linear-gradient(160deg, #f97316, var(--accent));
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 10px 26px rgba(234, 88, 12, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: opacity var(--pro-tap-ms) var(--pro-ease), box-shadow var(--pro-tap-ms) var(--pro-ease), background 160ms var(--pro-ease);
+  }
+  #proFabBtn svg {
+    width: 26px;
+    height: 26px;
+    stroke: #ffffff;
+    fill: none;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 180ms var(--pro-ease);
+  }
+  #proFabWrap.open #proFabBtn {
+    background: var(--charcoal);
+    border-color: var(--line-hi);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  }
+  #proFabWrap.open #proFabBtn svg {
+    transform: rotate(45deg);
+    stroke: var(--ink);
+  }
+
+  /* Hold-to-Trigger Safety Progress Sweep on Critical Buttons */
+  .pro-hold-armed {
+    position: relative;
+    overflow: hidden;
+  }
+  .pro-hold-armed::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 0%;
+    background: rgba(239, 68, 68, 0.42);
+    pointer-events: none;
+    transition: width 0ms linear;
+  }
+  .pro-hold-armed.is-holding::after {
+    width: 100%;
+    transition: width 1100ms linear;
+  }
+
+  /* Pill-style 44dp+ Table Action Buttons */
+  .tbl td.ra .btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 11px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Gloved-Hand Full-Width Modal CTAs (Primary on top, Cancel below) */
+  .mact {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .mact .btn {
+    width: 100% !important;
+    min-height: 48px !important;
+    justify-content: center !important;
+    font-size: 14px !important;
+  }
+}
+
+@media (min-width: 901px) {
+  #proFabWrap, #proFabScrim {
+    display: none !important;
+  }
 }
